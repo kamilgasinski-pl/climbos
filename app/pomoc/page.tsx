@@ -53,7 +53,7 @@ const SEKCJE: Sekcja[] = [
     punkty: [
       {
         nazwa: "Dodawanie sesji",
-        opis: "Podajesz datę, miejsce, czas (w minutach) i opcjonalnie notatkę. Sesja z datą w przyszłości pojawi się w Planner → Sesje jako zaplanowana.",
+        opis: "Podajesz datę, miejsce, czas (w minutach) i opcjonalnie notatkę. Sesję z datą w przyszłości możesz w ten sposób zaplanować z wyprzedzeniem.",
       },
       {
         nazwa: "Lista sesji",
@@ -109,17 +109,6 @@ const SEKCJE: Sekcja[] = [
       {
         nazwa: "Progresja na skali Kurtyki",
         opis: "Dla każdego poziomu trudności liczba przejść na wędkę i „z dołem” (OS + RP + Projekt).",
-      },
-    ],
-  },
-  {
-    id: "planner-sesje",
-    tytul: "Planner → Sesje",
-    wstep: "Planner ma sześć zakładek: Sesje, Harmonogram tygodniowy, Realizacja, Cele, Projekty i Zestawy.",
-    punkty: [
-      {
-        nazwa: "Planowanie sesji",
-        opis: "Zaplanuj przyszłą sesję: data, miejsce, czas i notatka. Listę nadchodzących sesji możesz oglądać w widoku dnia, tygodnia albo miesiąca.",
       },
     ],
   },
@@ -283,7 +272,7 @@ const SEKCJE: Sekcja[] = [
       },
       {
         nazwa: "Planner",
-        opis: "Wybierasz zakładkę, którą Planner otwiera domyślnie, oraz domyślny widok listy zaplanowanych sesji (dzień, tydzień, miesiąc). Linki z innych stron nadal otwierają wskazaną zakładkę.",
+        opis: "Wybierasz zakładkę, którą Planner otwiera domyślnie. Linki z innych stron nadal otwierają wskazaną zakładkę.",
       },
       {
         nazwa: "Realizacja",

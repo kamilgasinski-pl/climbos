@@ -92,7 +92,7 @@ const SEKCJE: Sekcja[] = [
     punkty: [
       {
         nazwa: "Progresja w czasie",
-        opis: "Wykres najtrudniejszej drogi w każdej sesji, z osobną linią dla OS (razem z Flash), RP, Projektu i Wędki (legenda pod wykresem). Liczą się tylko drogi ukończone w całości i bez bloku.",
+        opis: "Wykres najtrudniejszej drogi w każdej sesji, z osobną linią dla OS (razem z Flash), RP, Projektu i Wędki (legenda pod wykresem). Liczą się drogi ukończone w całości (także z blokiem).",
       },
       {
         nazwa: "Skład ciała",

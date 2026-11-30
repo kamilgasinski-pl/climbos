@@ -101,9 +101,9 @@ export default function Statystyki() {
   const progresja = policzProgresjeProsta(przejsciaUkonczone);
   const sesjeUkonczone = sesje.map((s) => ({
     ...s,
-    // Do progresji liczą się drogi ukończone w całości i bez bloku; Flash traktujemy jak OS.
+    // Wykres uwzględnia drogi ukończone w całości (także z blokiem); Flash traktujemy jak OS.
     przejscia: s.przejscia
-      .filter((p) => liczySieDoProgresji(p))
+      .filter((p) => czyUkonczonaWCalosci(p.stopien_ukonczenia))
       .map((p) => (p.styl === "Flash" ? { ...p, styl: "OS" } : p)),
   }));
   const progresjaWCzasie = policzProgresjeWCzasiePoStylu(sesjeUkonczone);

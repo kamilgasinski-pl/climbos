@@ -1,19 +1,17 @@
 "use client";
 
 import { Card } from "@/components/ui/card";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { supabase } from "../supabaseclient";
 import {
   policzProgresjeProsta,
-  policzProgresjeWCzasie,
   policzProgresjeWCzasiePoStylu,
   policzAktywnoscWCzasie,
   policzIntensywnoscBoulderingu,
 } from "../engine/progressionEngine";
 import PasekTrudnosciProsty from "../components/PasekTrudnosciProsty";
 import WykresProgresjiStylow from "../components/WykresProgresjiStylow";
-import WykresProgresji from "../components/WykresProgresji";
 import WykresPomiarowCiala from "../components/WykresPomiarowCiala";
 import WykresAktywnosci from "../components/WykresAktywnosci";
 import WyborTypuSesji, { TypSesji } from "../components/WyborTypuSesji";
@@ -21,8 +19,6 @@ import Link from "next/link";
 import { Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { najtrudniejszaOcena, czyUkonczonaWCalosci, liczySieDoProgresji } from "../engine/gradeEngine";
 
-type WidokProgresji = "zDolem" | "wedka";
-const STYLE_Z_DOLEM = ["Flash", "OS", "RP"];
 
 type Przejscie = {
   id: number;
@@ -51,7 +47,6 @@ export default function Statystyki() {
   const [ladowanie, setLadowanie] = useState(true);
   const [rozwinieteSesje, setRozwinieteSesje] = useState<Set<number>>(new Set());
   const [widokAktywnosci, setWidokAktywnosci] = useState<TypSesji>("sportowa");
-  const [widokProgresji, setWidokProgresji] = useState<WidokProgresji>("zDolem");
 
   useEffect(() => {
     pobierzDane();
@@ -106,19 +101,12 @@ export default function Statystyki() {
   const progresja = policzProgresjeProsta(przejsciaUkonczone);
   const sesjeUkonczone = sesje.map((s) => ({
     ...s,
-    przejscia: s.przejscia.filter((p) => czyUkonczonaWCalosci(p.stopien_ukonczenia)),
+    // Do progresji liczą się drogi ukończone w całości i bez bloku; Flash traktujemy jak OS.
+    przejscia: s.przejscia
+      .filter((p) => liczySieDoProgresji(p))
+      .map((p) => (p.styl === "Flash" ? { ...p, styl: "OS" } : p)),
   }));
   const progresjaWCzasie = policzProgresjeWCzasiePoStylu(sesjeUkonczone);
-
-  const sesjeDlaWykresuTrudnosci = sesje.map((s) => ({
-    ...s,
-    przejscia: s.przejscia.filter(
-      (p) =>
-        liczySieDoProgresji(p) &&
-        (widokProgresji === "wedka" ? p.styl === "Wędka" : STYLE_Z_DOLEM.includes(p.styl))
-    ),
-  }));
-  const progresjaTrudnosci = policzProgresjeWCzasie(sesjeDlaWykresuTrudnosci);
 
   const sesjeSportowe = sesje.filter((s) => s.typ_sesji !== "bouldering");
     const sesjeBoulderingu = sesje.filter(
@@ -147,29 +135,6 @@ export default function Statystyki() {
           <h2 className="text-xl font-bold mt-5">Progresja w czasie</h2>
           <Card className="p-4">
             <WykresProgresjiStylow dane={progresjaWCzasie} />
-          </Card>
-
-          <div className="flex items-center justify-between mt-8 mb-3">
-            <h2 className="text-xl font-bold">Progresja trudności</h2>
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                variant={widokProgresji === "zDolem" ? "default" : "outline"}
-                onClick={() => setWidokProgresji("zDolem")}
-              >
-                Z dołem
-              </Button>
-              <Button
-                size="sm"
-                variant={widokProgresji === "wedka" ? "default" : "outline"}
-                onClick={() => setWidokProgresji("wedka")}
-              >
-                Wędka
-              </Button>
-            </div>
-          </div>
-          <Card className="p-4">
-            <WykresProgresji dane={progresjaTrudnosci} />
           </Card>
 
           <div className="flex items-center justify-between mt-8 mb-3">

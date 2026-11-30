@@ -2,18 +2,14 @@ import { supabase } from "../supabaseclient";
 import { SKALA_KURTYKI } from "./gradeEngine";
 
 export type ZakladkaPlannera =
-  | "sesje"
   | "harmonogram"
   | "realizacja"
   | "cele"
   | "projekty"
   | "zestawy";
 
-export type WidokSesji = "dzien" | "tydzien" | "miesiac";
-
 export type Ustawienia = {
   domyslna_zakladka_plannera: ZakladkaPlannera;
-  domyslny_widok_sesji: WidokSesji;
   dni_na_wykonanie_bloku: number;
   zarzadzanie_kompetencjami: boolean;
   /** Poziom zadeklarowany przez wspinacza (skala Kurtyki), punkt startowy Mega Celu. null = jeszcze nie określony. */
@@ -21,7 +17,6 @@ export type Ustawienia = {
 };
 
 export const ZAKLADKI_PLANNERA: { klucz: ZakladkaPlannera; etykieta: string }[] = [
-  { klucz: "sesje", etykieta: "Sesje" },
   { klucz: "harmonogram", etykieta: "Harmonogram tygodniowy" },
   { klucz: "realizacja", etykieta: "Realizacja" },
   { klucz: "cele", etykieta: "Cele" },
@@ -29,18 +24,11 @@ export const ZAKLADKI_PLANNERA: { klucz: ZakladkaPlannera; etykieta: string }[] 
   { klucz: "zestawy", etykieta: "Zestawy" },
 ];
 
-export const WIDOKI_SESJI: { klucz: WidokSesji; etykieta: string }[] = [
-  { klucz: "dzien", etykieta: "Dzień" },
-  { klucz: "tydzien", etykieta: "Tydzień" },
-  { klucz: "miesiac", etykieta: "Miesiąc" },
-];
-
 export const MIN_DNI = 1;
 export const MAX_DNI = 60;
 
 export const DOMYSLNE_USTAWIENIA: Ustawienia = {
-  domyslna_zakladka_plannera: "sesje",
-  domyslny_widok_sesji: "tydzien",
+  domyslna_zakladka_plannera: "harmonogram",
   dni_na_wykonanie_bloku: 7,
   zarzadzanie_kompetencjami: false,
   poziom_wspinaczkowy: null,
@@ -51,10 +39,6 @@ function poprawneUstawienia(surowe: Record<string, unknown> | null): Ustawienia 
     ZAKLADKI_PLANNERA.find((z) => z.klucz === surowe?.domyslna_zakladka_plannera)?.klucz ??
     DOMYSLNE_USTAWIENIA.domyslna_zakladka_plannera;
 
-  const widok =
-    WIDOKI_SESJI.find((w) => w.klucz === surowe?.domyslny_widok_sesji)?.klucz ??
-    DOMYSLNE_USTAWIENIA.domyslny_widok_sesji;
-
   const dni = Number(surowe?.dni_na_wykonanie_bloku);
   const poprawneDni =
     Number.isInteger(dni) && dni >= MIN_DNI && dni <= MAX_DNI
@@ -63,7 +47,6 @@ function poprawneUstawienia(surowe: Record<string, unknown> | null): Ustawienia 
 
   return {
     domyslna_zakladka_plannera: zakladka,
-    domyslny_widok_sesji: widok,
     dni_na_wykonanie_bloku: poprawneDni,
     zarzadzanie_kompetencjami:
       typeof surowe?.zarzadzanie_kompetencjami === "boolean"
@@ -80,7 +63,7 @@ export async function pobierzUstawienia(): Promise<Ustawienia> {
   const { data, error } = await supabase
     .from("ustawienia_uzytkownika")
     .select(
-      "domyslna_zakladka_plannera, domyslny_widok_sesji, dni_na_wykonanie_bloku, zarzadzanie_kompetencjami, poziom_wspinaczkowy"
+      "domyslna_zakladka_plannera, dni_na_wykonanie_bloku, zarzadzanie_kompetencjami, poziom_wspinaczkowy"
     )
     .maybeSingle();
 

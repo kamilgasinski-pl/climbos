@@ -16,7 +16,6 @@ import { SKALA_KURTYKI } from "../engine/gradeEngine";
 import {
   Ustawienia as TypUstawien,
   ZAKLADKI_PLANNERA,
-  WIDOKI_SESJI,
   DOMYSLNE_USTAWIENIA,
   MIN_DNI,
   MAX_DNI,
@@ -195,26 +194,6 @@ export default function UstawieniaStrona() {
                     }
                   >
                     {z.etykieta}
-                  </Pigulka>
-                ))}
-              </div>
-            </section>
-
-            <section>
-              <div className="font-bold">Planner → Sesje: domyślny widok</div>
-              <p className="text-gray-500 text-sm mt-0.5">
-                Jak grupować listę zaplanowanych sesji po wejściu do zakładki.
-              </p>
-              <div className="flex flex-wrap gap-2 mt-3">
-                {WIDOKI_SESJI.map((w) => (
-                  <Pigulka
-                    key={w.klucz}
-                    aktywna={ustawienia.domyslny_widok_sesji === w.klucz}
-                    onClickAction={() =>
-                      setUstawienia((u) => ({ ...u, domyslny_widok_sesji: w.klucz }))
-                    }
-                  >
-                    {w.etykieta}
                   </Pigulka>
                 ))}
               </div>

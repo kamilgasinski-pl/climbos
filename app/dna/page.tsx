@@ -130,7 +130,7 @@ export default function DNA() {
   const daneWykresuKompetencji = widokKompetencji === "ogolny" ? daneOgolne : daneSzczegolowe;
 
   return (
-    <main className="p-10 font-sans">
+    <main className="p-4 md:p-10 font-sans">
       <h1 className="text-3xl font-bold">
         {kompetencjeWlaczone ? "DNA (Kompetencje)" : "DNA"}
       </h1>

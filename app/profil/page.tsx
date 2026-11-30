@@ -48,7 +48,7 @@ export default function Profil() {
   }
 
   return (
-    <main className="p-10 font-sans">
+    <main className="p-4 md:p-10 font-sans">
       <h1 className="text-3xl font-bold">Profil</h1>
       <p className="text-gray-500">Ustawienia konta i personalizacji</p>
 

@@ -155,9 +155,9 @@ export default function DzisiejszeAktywnosci({ onZmianaAction }: Props) {
 
   return (
     <Card className="p-4 mt-6">
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-3">
         <h2 className="font-bold text-lg">Dzisiejsze aktywności</h2>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Link href="/planner?tab=realizacja" className={buttonVariants({ size: "sm" })}>
             Zobacz w Planerze
           </Link>
@@ -187,7 +187,7 @@ export default function DzisiejszeAktywnosci({ onZmianaAction }: Props) {
             return (
               <li
                 key={`blok-${b.id}`}
-                className="flex items-center gap-3 rounded-md px-3 py-2"
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-3 py-2"
                 style={{ backgroundColor: kolor + "1a", borderLeft: `3px solid ${kolor}` }}
               >
                 <button
@@ -201,17 +201,21 @@ export default function DzisiejszeAktywnosci({ onZmianaAction }: Props) {
                 >
                   {wykonano && <Check size={12} />}
                 </button>
-                <span className="text-sm font-mono text-gray-500 w-[90px] shrink-0">
+                <span className="text-sm font-mono text-gray-500 md:w-[90px] shrink-0">
                   {skroconaGodzina(b.godzina_start)}–{skroconaGodzina(b.godzina_koniec)}
                 </span>
-                <span className={`text-sm font-medium ${wykonano ? "line-through text-gray-400" : ""}`}>
+                <span
+                  className={`text-sm font-medium min-w-0 flex-1 basis-32 ${
+                    wykonano ? "line-through text-gray-400" : ""
+                  }`}
+                >
                   {b.tytul}
                 </span>
-                <div className="ml-auto flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 basis-full pl-8 md:pl-0 md:basis-auto md:ml-auto">
                   {b.zestawy_cwiczen && (
                                         <Link
                       href="/planner?tab=zestawy"
-                      className={buttonVariants({ size: "sm" })}
+                      className={`${buttonVariants({ size: "sm" })} max-w-full`}
                       title={`Otwórz zestaw: ${b.zestawy_cwiczen.nazwa}`}
                     >
                       <Dumbbell size={12} />

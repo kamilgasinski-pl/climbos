@@ -114,7 +114,7 @@ export default function Logbook() {
   const aktywnoscBoulderingu = policzIntensywnoscBoulderingu(sesjeBoulderingu);
 
   return (
-    <main className="p-10 font-sans">
+    <main className="p-4 md:p-10 font-sans">
             <h1 className="text-3xl font-bold">Logbook</h1>
       <p className="text-gray-500">Twoja progresja w czasie</p>
 

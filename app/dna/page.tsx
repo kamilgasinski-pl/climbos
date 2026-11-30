@@ -3,7 +3,6 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { supabase } from "../supabaseclient";
-import { policzProgresjeWCzasie } from "../engine/progressionEngine";
 import {
   policzKompetencje,
   policzKompetencjeZTreningu,
@@ -15,12 +14,9 @@ import {
   Kompetencja,
   Filar,
 } from "../engine/climbingKnowledgeEngine";
-import WykresProgresji from "../components/WykresProgresji";
 import WykresKompetencji from "../components/Wykreskompetencji";
 import PaskiKompetencji from "../components/PaskiKompetencji";
 import { Loader2 } from "lucide-react";
-import WykresPomiarowCiala from "../components/WykresPomiarowCiala";
-import { liczySieDoProgresji } from "../engine/gradeEngine";
 import { useKompetencjeWlaczone } from "../components/useKompetencjeWlaczone";
 
 type Przejscie = {
@@ -52,10 +48,6 @@ type CelSesjiKompetencje = {
 };
 
 type WidokKompetencji = "ogolny" | "szczegolowy";
-type WidokProgresji = "zDolem" | "wedka";
-
-const STYLE_Z_DOLEM = ["Flash", "OS", "RP"];
-
 export default function DNA() {
   const kompetencjeWlaczone = useKompetencjeWlaczone();
 
@@ -66,7 +58,6 @@ export default function DNA() {
   const [ladowanie, setLadowanie] = useState(true);
   const [bladPobierania, setBladPobierania] = useState("");
   const [widokKompetencji, setWidokKompetencji] = useState<WidokKompetencji>("ogolny");
-  const [widokProgresji, setWidokProgresji] = useState<WidokProgresji>("zDolem");
 
   useEffect(() => {
     pobierzDane();
@@ -97,16 +88,6 @@ export default function DNA() {
   }
 
   const wszystkiePrzejscia = sesje.flatMap((s) => s.przejscia);
-
-  const sesjeDlaWykresu = sesje.map((s) => ({
-    ...s,
-    przejscia: s.przejscia.filter(
-      (p) =>
-        liczySieDoProgresji(p) &&
-        (widokProgresji === "wedka" ? p.styl === "Wędka" : STYLE_Z_DOLEM.includes(p.styl))
-    ),
-  }));
-  const progresjaWCzasie = policzProgresjeWCzasie(sesjeDlaWykresu);
 
   const kompetencjeZDrog = policzKompetencje(wszystkiePrzejscia);
   const kompetencjeZTreningu = policzKompetencjeZTreningu(bloki, wykonania);
@@ -149,28 +130,11 @@ export default function DNA() {
         <p className="text-red-600 mt-8">{bladPobierania}</p>
       ) : (
         <>
-          <div className="flex items-center justify-between mt-8">
-            <h2 className="text-xl font-bold">Progresja w czasie</h2>
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                variant={widokProgresji === "zDolem" ? "default" : "outline"}
-                onClick={() => setWidokProgresji("zDolem")}
-              >
-                Z dołem
-              </Button>
-              <Button
-                size="sm"
-                variant={widokProgresji === "wedka" ? "default" : "outline"}
-                onClick={() => setWidokProgresji("wedka")}
-              >
-                Wędka
-              </Button>
-            </div>
-          </div>
-          <Card className="p-4">
-            <WykresProgresji dane={progresjaWCzasie} />
-          </Card>
+          {!kompetencjeWlaczone && (
+            <p className="text-gray-500 mt-8">
+              Śledzenie kompetencji jest wyłączone. Włącz je w Ustawieniach.
+            </p>
+          )}
 
           {kompetencjeWlaczone && (
             <>
@@ -203,8 +167,6 @@ export default function DNA() {
             </>
           )}
 
-          <h2 className="text-xl font-bold mt-8 mb-3">Skład ciała</h2>
-          <WykresPomiarowCiala />
         </>
       )}
     </main>

@@ -11,7 +11,7 @@ const SZYBKI_START: string[] = [
   "W Planner → Harmonogram tygodniowy ułóż tydzień: przeciągnij po siatce, nazwij blok, wybierz kategorię. Kliknij „Zapisz szablon”, żeby kolejne tygodnie powstawały z Twojego planu.",
   "Codziennie odhaczaj aktywności na Home (Dzisiejsze aktywności) albo w Planner → Realizacja.",
   "Po wspinaniu dodaj sesję (Home → + Dodaj nową sesję), wejdź w jej szczegóły i wpisz drogi, RPE albo dane z zegarka.",
-  "Postępy oglądaj w Logbooku (sesje i przejścia) oraz w DNA (kompetencje, skład ciała).",
+  "Postępy oglądaj w Statystykach (progresja, aktywność, skład ciała, historia sesji) oraz w DNA (kompetencje).",
 ];
 
 const SEKCJE: Sekcja[] = [
@@ -87,12 +87,20 @@ const SEKCJE: Sekcja[] = [
   },
   {
     id: "logbook",
-    tytul: "Logbook",
+    tytul: "Statystyki",
     wstep: "Historia i wykresy Twojej wspinaczki.",
     punkty: [
       {
         nazwa: "Progresja w czasie",
         opis: "Wykres najtrudniejszej drogi w każdej sesji, z osobną linią dla OS, RP, Projektu i Wędki (legenda pod wykresem).",
+      },
+      {
+        nazwa: "Progresja trudności",
+        opis: "Wykres trudności dróg w czasie, z przełącznikiem Z dołem / Wędka.",
+      },
+      {
+        nazwa: "Skład ciała",
+        opis: "Każde ważenie to osobny wpis z Profilu. Wykres pokazuje zmiany wybranego parametru w czasie (przełącznik parametrów).",
       },
       {
         nazwa: "Aktywność",
@@ -224,8 +232,8 @@ const SEKCJE: Sekcja[] = [
     wstep: "Twój profil wspinaczkowy, oparty na realnych danych.",
     punkty: [
       {
-        nazwa: "Trendy",
-        opis: "Progresja w czasie, wykres radarowy kompetencji (widok Ogólny: 3 filary, Szczegółowy: 13 kompetencji), paski kompetencji oraz wykres składu ciała z pomiarów z Profilu (przełącznik parametrów).",
+        nazwa: "Kompetencje",
+        opis: "Wykres radarowy kompetencji (widok Ogólny: 3 filary, Szczegółowy: 13 kompetencji), oraz paski kompetencji.",
       },
     ],
   },
@@ -239,7 +247,7 @@ const SEKCJE: Sekcja[] = [
       },
       {
         nazwa: "Skąd biorą się punkty",
-        opis: "Z trzech źródeł: dróg (zależnie od stylu przejścia), odhaczonych bloków z Harmonogramu, które mają przypisane kompetencje, oraz odhaczonych celów sesji. Wynik widzisz w DNA → Trendy.",
+        opis: "Z trzech źródeł: dróg (zależnie od stylu przejścia), odhaczonych bloków z Harmonogramu, które mają przypisane kompetencje, oraz odhaczonych celów sesji. Wynik widzisz w DNA.",
       },
     ],
   },
@@ -257,7 +265,7 @@ const SEKCJE: Sekcja[] = [
       },
       {
         nazwa: "Pomiary z wagi",
-        opis: "Każde ważenie to osobny wpis z datą: waga, BMI, tkanka tłuszczowa, masa mięśniowa, procent mięśni, woda, białko, minerały kości, masa mięśni szkieletowych, tłuszcz trzewny, BMR, waga bez tkanki tłuszczowej oraz impedancja 50 i 250 kHz. Wypełniasz tylko to, co pokazuje Twoja waga. Wpisy da się edytować i usuwać, a zmiany w czasie zobaczysz w DNA → Trendy.",
+        opis: "Każde ważenie to osobny wpis z datą: waga, BMI, tkanka tłuszczowa, masa mięśniowa, procent mięśni, woda, białko, minerały kości, masa mięśni szkieletowych, tłuszcz trzewny, BMR, waga bez tkanki tłuszczowej oraz impedancja 50 i 250 kHz. Wypełniasz tylko to, co pokazuje Twoja waga. Wpisy da się edytować i usuwać, a zmiany w czasie zobaczysz w Statystykach.",
       },
     ],
   },

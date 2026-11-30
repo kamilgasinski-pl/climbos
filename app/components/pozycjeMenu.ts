@@ -1,7 +1,7 @@
 import {
   Home,
   CalendarDays,
-  BookOpen,
+  BarChart3,
   Calendar,
   Dna,
   User,
@@ -19,7 +19,7 @@ export type PozycjaMenu = {
 export const linki: PozycjaMenu[] = [
   { href: "/", label: "Home", ikona: Home },
   { href: "/planner", label: "Planner", ikona: CalendarDays },
-  { href: "/logbook", label: "Logbook", ikona: BookOpen },
+  { href: "/logbook", label: "Statystyki", ikona: BarChart3 },
   { href: "/sesje", label: "Sesje", ikona: Calendar },
   { href: "/dna", label: "DNA", ikona: Dna },
   { href: "/profil", label: "Profil", ikona: User },

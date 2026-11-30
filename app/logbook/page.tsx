@@ -1,22 +1,28 @@
 "use client";
 
 import { Card } from "@/components/ui/card";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { supabase } from "../supabaseclient";
 import {
   policzProgresjeProsta,
+  policzProgresjeWCzasie,
   policzProgresjeWCzasiePoStylu,
   policzAktywnoscWCzasie,
   policzIntensywnoscBoulderingu,
 } from "../engine/progressionEngine";
 import PasekTrudnosciProsty from "../components/PasekTrudnosciProsty";
 import WykresProgresjiStylow from "../components/WykresProgresjiStylow";
+import WykresProgresji from "../components/WykresProgresji";
+import WykresPomiarowCiala from "../components/WykresPomiarowCiala";
 import WykresAktywnosci from "../components/WykresAktywnosci";
 import WyborTypuSesji, { TypSesji } from "../components/WyborTypuSesji";
 import Link from "next/link";
 import { Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { najtrudniejszaOcena, czyUkonczonaWCalosci, liczySieDoProgresji } from "../engine/gradeEngine";
+
+type WidokProgresji = "zDolem" | "wedka";
+const STYLE_Z_DOLEM = ["Flash", "OS", "RP"];
 
 type Przejscie = {
   id: number;
@@ -39,12 +45,13 @@ type Sesja = {
   przejscia: Przejscie[];
 };
 
-export default function Logbook() {
+export default function Statystyki() {
   const [sesje, setSesje] = useState<Sesja[]>([]);
   const [bladPobierania, setBladPobierania] = useState("");
   const [ladowanie, setLadowanie] = useState(true);
   const [rozwinieteSesje, setRozwinieteSesje] = useState<Set<number>>(new Set());
   const [widokAktywnosci, setWidokAktywnosci] = useState<TypSesji>("sportowa");
+  const [widokProgresji, setWidokProgresji] = useState<WidokProgresji>("zDolem");
 
   useEffect(() => {
     pobierzDane();
@@ -103,6 +110,16 @@ export default function Logbook() {
   }));
   const progresjaWCzasie = policzProgresjeWCzasiePoStylu(sesjeUkonczone);
 
+  const sesjeDlaWykresuTrudnosci = sesje.map((s) => ({
+    ...s,
+    przejscia: s.przejscia.filter(
+      (p) =>
+        liczySieDoProgresji(p) &&
+        (widokProgresji === "wedka" ? p.styl === "Wędka" : STYLE_Z_DOLEM.includes(p.styl))
+    ),
+  }));
+  const progresjaTrudnosci = policzProgresjeWCzasie(sesjeDlaWykresuTrudnosci);
+
   const sesjeSportowe = sesje.filter((s) => s.typ_sesji !== "bouldering");
     const sesjeBoulderingu = sesje.filter(
     (s) => s.typ_sesji === "bouldering" || s.typ_sesji === "mix"
@@ -115,8 +132,8 @@ export default function Logbook() {
 
   return (
     <main className="p-4 md:p-10 font-sans">
-            <h1 className="text-3xl font-bold">Logbook</h1>
-      <p className="text-gray-500">Twoja progresja w czasie</p>
+            <h1 className="text-3xl font-bold">Statystyki</h1>
+      <p className="text-gray-500">Twoja progresja, aktywność i skład ciała</p>
 
       {ladowanie ? (
         <div className="flex items-center gap-2 text-gray-500 mt-8">
@@ -130,6 +147,29 @@ export default function Logbook() {
           <h2 className="text-xl font-bold mt-5">Progresja w czasie</h2>
           <Card className="p-4">
             <WykresProgresjiStylow dane={progresjaWCzasie} />
+          </Card>
+
+          <div className="flex items-center justify-between mt-8 mb-3">
+            <h2 className="text-xl font-bold">Progresja trudności</h2>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant={widokProgresji === "zDolem" ? "default" : "outline"}
+                onClick={() => setWidokProgresji("zDolem")}
+              >
+                Z dołem
+              </Button>
+              <Button
+                size="sm"
+                variant={widokProgresji === "wedka" ? "default" : "outline"}
+                onClick={() => setWidokProgresji("wedka")}
+              >
+                Wędka
+              </Button>
+            </div>
+          </div>
+          <Card className="p-4">
+            <WykresProgresji dane={progresjaTrudnosci} />
           </Card>
 
           <div className="flex items-center justify-between mt-8 mb-3">
@@ -170,6 +210,9 @@ export default function Logbook() {
               <div className="text-xl font-bold">{calkowitaLiczbaPrzejsc}</div>
             </div>
           </Card>
+
+          <h2 className="text-xl font-bold mt-8 mb-3">Skład ciała</h2>
+          <WykresPomiarowCiala />
 
           <h2 className="text-xl font-bold mt-8">Historia sesji</h2>
           <ul className="list-none p-0">

@@ -5,13 +5,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { supabase } from "./supabaseclient";
 import { najtrudniejszaOcena } from "./engine/gradeEngine";
-import {
-  policzKompetencje,
-  policzKompetencjeZTreningu,
-  policzKompetencjeZCelowSesji,
-  polaczKompetencje,
-  Kompetencja,
-} from "./engine/climbingKnowledgeEngine";
 import MegaCel from "./components/MegaCel";
 import ZblizajacyCel from "./components/ZblizajacyCel";
 import DzisiejszeAktywnosci from "./components/DzisiejszeAktywnosci";
@@ -35,20 +28,6 @@ type Sesja = {
   przejscia: Przejscie[];
 };
 
-type BlokKompetencje = {
-  id: number;
-  kompetencje: Kompetencja[] | null;
-};
-
-type WykonanieBloku = {
-  blok_id: number;
-};
-
-type CelSesjiKompetencje = {
-  kompetencje: Kompetencja[];
-  wykonano: boolean;
-};
-
 /** Ile pierwszych dróg w danym stylu wyznacza punkt startowy Mega Celu, gdy nie ma zadeklarowanego poziomu. */
 const LICZBA_DROG_DO_STARTU = 3;
 
@@ -69,16 +48,11 @@ function ocenaStartowaZDrog(sesje: Sesja[], styl: string): string | null {
 
 export default function Home() {
   const [sesje, setSesje] = useState<Sesja[]>([]);
-  const [blokiTreningowe, setBlokiTreningowe] = useState<BlokKompetencje[]>([]);
-  const [wykonaniaBlokow, setWykonaniaBlokow] = useState<WykonanieBloku[]>([]);
-  const [celeSesji, setCeleSesji] = useState<CelSesjiKompetencje[]>([]);
   // undefined = ustawienia jeszcze się ładują (nie pokazujemy wtedy pytania o poziom)
   const [poziom, setPoziom] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
     pobierzDane();
-    pobierzKompetencjeTreningowe();
-    pobierzKompetencjeZCelowSesji();
     pobierzUstawienia().then((u) => setPoziom(u.poziom_wspinaczkowy));
   }, []);
 
@@ -93,30 +67,6 @@ export default function Home() {
       return;
     }
     setSesje(data as Sesja[]);
-  }
-
-  async function pobierzKompetencjeTreningowe() {
-    const [blokiRes, wykonaniaRes] = await Promise.all([
-      supabase.from("bloki_tygodniowe").select("id, kompetencje"),
-      supabase.from("wykonania_blokow").select("blok_id"),
-    ]);
-
-    if (blokiRes.error || wykonaniaRes.error) {
-      console.error("Błąd pobierania kompetencji z treningu:", blokiRes.error ?? wykonaniaRes.error);
-      return;
-    }
-    setBlokiTreningowe(blokiRes.data as unknown as BlokKompetencje[]);
-    setWykonaniaBlokow(wykonaniaRes.data as WykonanieBloku[]);
-  }
-
-  async function pobierzKompetencjeZCelowSesji() {
-    const { data, error } = await supabase.from("cele_sesji").select("kompetencje, wykonano");
-
-    if (error) {
-      console.error("Błąd pobierania celów sesji:", error);
-      return;
-    }
-    setCeleSesji(data as unknown as CelSesjiKompetencje[]);
   }
 
   const wszystkiePrzejscia = sesje.flatMap((s) => s.przejscia);
@@ -138,19 +88,6 @@ export default function Home() {
 
   const ostatniaSesja = sesje[0];
 
-  const kompetencjeZDrog = policzKompetencje(wszystkiePrzejscia);
-  const kompetencjeZTreningu = policzKompetencjeZTreningu(
-    blokiTreningowe.map((b) => ({ id: b.id, kompetencje: b.kompetencje ?? [] })),
-    wykonaniaBlokow
-  );
-  const kompetencjeZCelowSesji = policzKompetencjeZCelowSesji(celeSesji);
-  // Profil kompetencji nie jest już pokazywany na Home (przeniesiony do DNA);
-  // zostawiamy obliczenie, gdyby było potrzebne w przyszłości.
-  void polaczKompetencje(
-    polaczKompetencje(kompetencjeZDrog, kompetencjeZTreningu),
-    kompetencjeZCelowSesji
-  );
-
   return (
     <main className="p-4 md:p-10 font-sans">
       <h1 className="text-3xl font-bold">Witaj w ClimbOS</h1>
@@ -170,7 +107,7 @@ export default function Home() {
       <ZblizajacyCel />
 
       {/* Co dziś do zrobienia */}
-      <DzisiejszeAktywnosci onZmianaAction={pobierzKompetencjeTreningowe} />
+      <DzisiejszeAktywnosci />
 
       <Projekty tylkoAktywne />
 

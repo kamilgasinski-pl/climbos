@@ -1,9 +1,8 @@
 import {
   Home,
   CalendarDays,
-  BookOpen,
+  BarChart3,
   Calendar,
-  Dna,
   User,
   Settings,
   LifeBuoy,
@@ -19,16 +18,15 @@ export type PozycjaMenu = {
 export const linki: PozycjaMenu[] = [
   { href: "/", label: "Home", ikona: Home },
   { href: "/planner", label: "Planner", ikona: CalendarDays },
-  { href: "/logbook", label: "Logbook", ikona: BookOpen },
+  { href: "/logbook", label: "Statystyki", ikona: BarChart3 },
   { href: "/sesje", label: "Sesje", ikona: Calendar },
-  { href: "/dna", label: "DNA", ikona: Dna },
   { href: "/profil", label: "Profil", ikona: User },
   { href: "/ustawienia", label: "Ustawienia", ikona: Settings },
   { href: "/pomoc", label: "Pomoc", ikona: LifeBuoy },
 ];
 
 /** Pozycje w dolnym pasku na telefonie. Reszta jest pod "Więcej". */
-export const LINKI_DOLNY_PASEK = ["/", "/planner", "/logbook", "/sesje", "/dna"];
+export const LINKI_DOLNY_PASEK = ["/", "/planner", "/logbook", "/sesje"];
 
 export function czyAktywna(sciezka: string, href: string): boolean {
   if (href === "/") return sciezka === "/";

@@ -5,7 +5,6 @@ import { supabase } from "../supabaseclient";
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
 import { Check, Dumbbell } from "lucide-react";
-import { Kompetencja } from "../engine/climbingKnowledgeEngine";
 import { zapewnijTydzien, poniedzialekISO } from "../engine/planTygodniaEngine";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -16,7 +15,6 @@ type BlokDzisiaj = {
   godzina_start: string;
   godzina_koniec: string;
   tytul: string;
-  kompetencje: Kompetencja[] | null;
   kategorie_treningowe: { nazwa: string; kolor: string } | null;
   zestawy_cwiczen: { id: number; nazwa: string } | null;
 };
@@ -79,7 +77,7 @@ export default function DzisiejszeAktywnosci({ onZmianaAction }: Props) {
       supabase
         .from("bloki_tygodniowe")
         .select(
-          "id, godzina_start, godzina_koniec, tytul, kompetencje, kategorie_treningowe(nazwa, kolor), zestawy_cwiczen(id, nazwa)"
+          "id, godzina_start, godzina_koniec, tytul, kategorie_treningowe(nazwa, kolor), zestawy_cwiczen(id, nazwa)"
         )
         .eq("tydzien_start", tydzienStart)
         .eq("dzien_tygodnia", dzisiejszyIndeks())

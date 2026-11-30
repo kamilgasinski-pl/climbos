@@ -13,12 +13,10 @@ import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import { supabase } from "../../supabaseclient";
 import { minutyNaHHMM, hhmmNaMinuty } from "../../engine/czasEngine";
-import { NAZWY_KOMPETENCJI, FILARY, NAZWY_FILAROW, Kompetencja, Filar } from "../../engine/climbingKnowledgeEngine";
 import WyborTypuSesji, { TypSesji } from "../../components/WyborTypuSesji";
 import Link from "next/link";
 import { Loader2, Pencil, X, Check } from "lucide-react";
 import { konwertujOcene, SKALA_KURTYKI, najtrudniejszaOcena, STOPNIE_UKONCZENIA, StopienUkonczenia, czyUkonczonaWCalosci, liczySieDoProgresji } from "../../engine/gradeEngine";
-import { useKompetencjeWlaczone } from "../../components/useKompetencjeWlaczone";
 
 type Sesja = {
   id: number;
@@ -63,7 +61,6 @@ type ProjektDoWyboru = {
 type CelSesji = {
   id: number;
   tytul: string;
-  kompetencje: Kompetencja[];
   wykonano: boolean;
 };
 
@@ -99,7 +96,6 @@ function nowyWiersz(): WierszDrogi {
 export default function SzczegolySesji() {
   const params = useParams();
   const sesjaId = Number(params.id);
-  const kompetencjeWlaczone = useKompetencjeWlaczone();
 
   const [sesja, setSesja] = useState<Sesja | null>(null);
   const [przejscia, setPrzejscia] = useState<Przejscie[]>([]);
@@ -143,8 +139,6 @@ export default function SzczegolySesji() {
 
   const [celeSesji, setCeleSesji] = useState<CelSesji[]>([]);
   const [nowyCelTytul, setNowyCelTytul] = useState("");
-  const [nowyCelKompetencje, setNowyCelKompetencje] = useState<Kompetencja[]>([]);
-  const [pokazKompetencjeCelu, setPokazKompetencjeCelu] = useState(false);
   const [bladCelu, setBladCelu] = useState("");
   const [zapisywanieCelu, setZapisywanieCelu] = useState(false);
 
@@ -507,14 +501,6 @@ export default function SzczegolySesji() {
     pobierzPrzejscia();
   }
 
-  function przelaczKompetencjeCelu(klucz: Kompetencja) {
-    setNowyCelKompetencje((poprzednie) =>
-      poprzednie.includes(klucz)
-        ? poprzednie.filter((k) => k !== klucz)
-        : [...poprzednie, klucz]
-    );
-  }
-
   async function dodajCelSesji() {
     if (nowyCelTytul.trim() === "") {
       setBladCelu("Podaj nazwę celu.");
@@ -526,7 +512,7 @@ export default function SzczegolySesji() {
     const { error } = await supabase.from("cele_sesji").insert({
       sesja_id: sesjaId,
       tytul: nowyCelTytul,
-      kompetencje: kompetencjeWlaczone ? nowyCelKompetencje : [],
+      kompetencje: [],
     });
 
     setZapisywanieCelu(false);
@@ -538,8 +524,6 @@ export default function SzczegolySesji() {
     }
 
     setNowyCelTytul("");
-    setNowyCelKompetencje([]);
-    setPokazKompetencjeCelu(false);
     pobierzCeleSesji();
   }
 
@@ -857,9 +841,7 @@ export default function SzczegolySesji() {
 
       <h2 className="text-xl font-bold mt-8">Cele sesji</h2>
       <p className="text-gray-500 text-sm mt-1">
-        {kompetencjeWlaczone
-          ? 'Np. "3x lot" żeby popracować nad kontrolą emocji. Odhaczony cel dolicza punkty do profilu kompetencji w DNA.'
-          : 'Np. "3x lot" albo "3 drogi w 6c". Odhaczaj cele w trakcie sesji.'}
+        Np. "3x lot" albo "3 drogi w 6c". Odhaczaj cele w trakcie sesji.
       </p>
 
       <Card className="p-4 mt-3">
@@ -890,18 +872,6 @@ export default function SzczegolySesji() {
                 >
                   {cel.tytul}
                 </span>
-                {kompetencjeWlaczone && cel.kompetencje.length > 0 && (
-                  <div className="flex gap-1 flex-wrap ml-1">
-                    {cel.kompetencje.map((k) => (
-                      <span
-                        key={k}
-                        className="text-xs px-2 py-0.5 rounded-full bg-gray-200 text-gray-600"
-                      >
-                        {NAZWY_KOMPETENCJI[k]}
-                      </span>
-                    ))}
-                  </div>
-                )}
                 <button
                   onClick={() => usunCelSesji(cel.id)}
                   className="text-gray-400 hover:text-red-600 ml-auto shrink-0"
@@ -921,53 +891,6 @@ export default function SzczegolySesji() {
             className="w-[220px]"
           />
         </div>
-
-        {kompetencjeWlaczone && (
-          <>
-            <button
-              type="button"
-              onClick={() => setPokazKompetencjeCelu(!pokazKompetencjeCelu)}
-              className="text-sm text-blue-600 hover:underline mt-3"
-            >
-              {pokazKompetencjeCelu
-                ? "− Ukryj kompetencje"
-                : nowyCelKompetencje.length > 0
-                ? `+ Kompetencje (${nowyCelKompetencje.length})`
-                : "+ Dodaj kompetencje (opcjonalnie)"}
-            </button>
-
-            {pokazKompetencjeCelu && (
-              <div className="mt-3">
-                <div className="text-gray-500 text-xs mb-2">
-                  Które kompetencje rozwija ten cel? (opcjonalnie)
-                </div>
-                <div className="flex flex-col gap-2">
-                  {(Object.keys(FILARY) as Filar[]).map((filar) => (
-                    <div key={filar} className="flex items-center gap-2 flex-wrap">
-                      <span className="text-gray-400 text-xs w-[70px] shrink-0">
-                        {NAZWY_FILAROW[filar]}
-                      </span>
-                      {FILARY[filar].map((klucz) => (
-                        <button
-                          key={klucz}
-                          type="button"
-                          onClick={() => przelaczKompetencjeCelu(klucz)}
-                          className={`px-2.5 py-1 rounded-md text-xs border transition-colors ${
-                            nowyCelKompetencje.includes(klucz)
-                              ? "bg-gray-900 border-gray-900 text-white"
-                              : "border-gray-300 text-gray-600 hover:border-gray-400"
-                          }`}
-                        >
-                          {NAZWY_KOMPETENCJI[klucz]}
-                        </button>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </>
-        )}
 
         {bladCelu && <p className="text-red-600 text-sm mt-2">{bladCelu}</p>}
 

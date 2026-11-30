@@ -11,7 +11,6 @@ export type ZakladkaPlannera =
 export type Ustawienia = {
   domyslna_zakladka_plannera: ZakladkaPlannera;
   dni_na_wykonanie_bloku: number;
-  zarzadzanie_kompetencjami: boolean;
   /** Poziom zadeklarowany przez wspinacza (skala Kurtyki), punkt startowy Mega Celu. null = jeszcze nie określony. */
   poziom_wspinaczkowy: string | null;
 };
@@ -30,7 +29,6 @@ export const MAX_DNI = 60;
 export const DOMYSLNE_USTAWIENIA: Ustawienia = {
   domyslna_zakladka_plannera: "harmonogram",
   dni_na_wykonanie_bloku: 7,
-  zarzadzanie_kompetencjami: false,
   poziom_wspinaczkowy: null,
 };
 
@@ -48,10 +46,6 @@ function poprawneUstawienia(surowe: Record<string, unknown> | null): Ustawienia 
   return {
     domyslna_zakladka_plannera: zakladka,
     dni_na_wykonanie_bloku: poprawneDni,
-    zarzadzanie_kompetencjami:
-      typeof surowe?.zarzadzanie_kompetencjami === "boolean"
-        ? surowe.zarzadzanie_kompetencjami
-        : DOMYSLNE_USTAWIENIA.zarzadzanie_kompetencjami,
     poziom_wspinaczkowy:
       SKALA_KURTYKI.find((o) => o === surowe?.poziom_wspinaczkowy) ??
       DOMYSLNE_USTAWIENIA.poziom_wspinaczkowy,
@@ -63,7 +57,7 @@ export async function pobierzUstawienia(): Promise<Ustawienia> {
   const { data, error } = await supabase
     .from("ustawienia_uzytkownika")
     .select(
-      "domyslna_zakladka_plannera, dni_na_wykonanie_bloku, zarzadzanie_kompetencjami, poziom_wspinaczkowy"
+      "domyslna_zakladka_plannera, dni_na_wykonanie_bloku, poziom_wspinaczkowy"
     )
     .maybeSingle();
 

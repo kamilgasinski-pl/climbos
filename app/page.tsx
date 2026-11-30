@@ -169,6 +169,11 @@ export default function Home() {
 
       <ZblizajacyCel />
 
+      {/* Co dziś do zrobienia */}
+      <DzisiejszeAktywnosci onZmianaAction={pobierzKompetencjeTreningowe} />
+
+      <Projekty tylkoAktywne />
+
       <Card className="mt-6">
         <CardContent className="flex gap-10 flex-wrap">
           <div>
@@ -197,11 +202,6 @@ export default function Home() {
           </div>
         </CardContent>
       </Card>
-
-      {/* Co dziś do zrobienia */}
-      <DzisiejszeAktywnosci onZmianaAction={pobierzKompetencjeTreningowe} />
-
-<Projekty tylkoAktywne />
 
       {ostatniaSesja && (
         <div className="mt-5 p-4 bg-white border border-gray-300 rounded-lg">

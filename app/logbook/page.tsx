@@ -102,9 +102,13 @@ export default function Statystyki() {
   const sesjeUkonczone = sesje.map((s) => ({
     ...s,
     // Wykres uwzględnia drogi ukończone w całości (także z blokiem); Flash traktujemy jak OS.
-    przejscia: s.przejscia
-      .filter((p) => czyUkonczonaWCalosci(p.stopien_ukonczenia))
-      .map((p) => (p.styl === "Flash" ? { ...p, styl: "OS" } : p)),
+    // Projekt przejęty tylko w części trafia na osobną linię "ProjektCzesc".
+    przejscia: s.przejscia.flatMap((p) => {
+      if (czyUkonczonaWCalosci(p.stopien_ukonczenia)) {
+        return [p.styl === "Flash" ? { ...p, styl: "OS" } : p];
+      }
+      return p.styl === "Projekt" ? [{ ...p, styl: "ProjektCzesc" }] : [];
+    }),
   }));
   const progresjaWCzasie = policzProgresjeWCzasiePoStylu(sesjeUkonczone);
 

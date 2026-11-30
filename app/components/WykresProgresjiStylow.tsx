@@ -47,6 +47,12 @@ function CustomTooltip({ active, payload }: any) {
           Projekt/Przejście: <strong>{punkt.trudnoscProjekt}</strong>
         </div>
       )}
+      {punkt.trudnoscProjektCzesc && (
+        <div className="text-sm flex items-center gap-1.5">
+          <span className="inline-block w-2 h-2 rounded-full" style={{ backgroundColor: "#f59e0b" }} />
+          Projekt – część drogi: <strong>{punkt.trudnoscProjektCzesc}</strong>
+        </div>
+      )}
       {punkt.trudnoscWedka && (
         <div className="text-sm flex items-center gap-1.5">
           <span className="inline-block w-2 h-2 rounded-full" style={{ backgroundColor: "#9333ea" }} />
@@ -61,6 +67,7 @@ const ETYKIETY: Record<string, string> = {
   poziomOS: "OS",
   poziomRP: "RP",
   poziomProjekt: "Projekt/Przejście",
+  poziomProjektCzesc: "Projekt – część drogi",
   poziomWedka: "Wędka",
 };
 
@@ -117,6 +124,17 @@ export default function WykresProgresjiStylow({ dane }: Props) {
           stroke="#ea580c"
           strokeWidth={2}
           dot={{ r: 4, fill: "#ea580c" }}
+          activeDot={{ r: 6 }}
+          connectNulls
+        />
+        <Line
+          type="monotone"
+          dataKey="poziomProjektCzesc"
+          name="poziomProjektCzesc"
+          stroke="#f59e0b"
+          strokeWidth={2}
+          strokeDasharray="5 4"
+          dot={{ r: 4, fill: "#f59e0b" }}
           activeDot={{ r: 6 }}
           connectNulls
         />

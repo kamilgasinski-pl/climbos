@@ -1,6 +1,5 @@
 "use client";
 
-import { useKompetencjeWlaczone } from "./useKompetencjeWlaczone";
 import { useState, useEffect, useRef } from "react";
 import { useCzyTelefon } from "./useCzyTelefon";
 import { supabase } from "../supabaseclient";
@@ -9,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import KategorieManager, { Kategoria } from "./KategorieManager";
-import { NAZWY_KOMPETENCJI, FILARY, NAZWY_FILAROW, Kompetencja, Filar } from "../engine/climbingKnowledgeEngine";
 import { X, Pencil, StickyNote, Dumbbell, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   zapewnijTydzien,
@@ -37,7 +35,6 @@ type Blok = {
   godzina_koniec: string;
   tytul: string;
   kategoria_id: number | null;
-  kompetencje: Kompetencja[] | null;
   notatka: string | null;
   pomijaj_w_realizacji: boolean;
   zestaw_id: number | null;
@@ -117,7 +114,6 @@ function podpisDnia(bloki: BlokDoPorownania[], dzien: number): string {
 }
 
 export default function HarmonogramTygodniowy() {
-  const kompetencjeWlaczone = useKompetencjeWlaczone();
   const [kategorie, setKategorie] = useState<Kategoria[]>([]);
   const [zestawy, setZestawy] = useState<ZestawSkrot[]>([]);
   const [bloki, setBloki] = useState<Blok[]>([]);
@@ -142,8 +138,6 @@ export default function HarmonogramTygodniowy() {
   const [tytul, setTytul] = useState("");
   const [kategoriaId, setKategoriaId] = useState("");
   const [zestawId, setZestawId] = useState("");
-  const [wybraneKompetencje, setWybraneKompetencje] = useState<Kompetencja[]>([]);
-  const [pokazKompetencje, setPokazKompetencje] = useState(false);
   const [notatkaTekst, setNotatkaTekst] = useState("");
   const [pomijajWRealizacji, setPomijajWRealizacji] = useState(false);
   const [edytowanyBlokId, setEdytowanyBlokId] = useState<number | null>(null);
@@ -356,21 +350,19 @@ export default function HarmonogramTygodniowy() {
 
       // Jeśli NIE edytujemy istniejącego bloku, to jest nowy blok -
       // czyścimy resztę formularza. Jeśli edytujemy, zachowujemy
-      // tytuł/kategorię/zestaw/kompetencje/notatkę - przeciągnięcie
+      // tytuł/kategorię/zestaw/notatkę - przeciągnięcie
       // zmienia tylko dzień/godziny tego bloku.
       setEdytowanyBlokId((biezacyEdytowanyId) => {
         if (biezacyEdytowanyId === null) {
           setTytul("");
           setKategoriaId("");
           setZestawId("");
-          setWybraneKompetencje([]);
           setNotatkaTekst("");
           setPomijajWRealizacji(false);
         }
         return biezacyEdytowanyId;
       });
 
-      setPokazKompetencje(false);
       setBladFormularza("");
       setPanelSzablonu(false);
       setPokazFormularz(true);
@@ -474,14 +466,6 @@ export default function HarmonogramTygodniowy() {
     pobierzBloki(tydzien);
   }
 
-  function przelaczKompetencje(klucz: Kompetencja) {
-    setWybraneKompetencje((poprzednie) =>
-      poprzednie.includes(klucz)
-        ? poprzednie.filter((k) => k !== klucz)
-        : [...poprzednie, klucz]
-    );
-  }
-
   function przelaczZestaw(zestaw: ZestawSkrot) {
     const juzWybrany = zestawId === String(zestaw.id);
     setZestawId(juzWybrany ? "" : String(zestaw.id));
@@ -513,10 +497,8 @@ export default function HarmonogramTygodniowy() {
     setTytul(blok.tytul);
     setKategoriaId(blok.kategoria_id ? String(blok.kategoria_id) : "");
     setZestawId(blok.zestaw_id ? String(blok.zestaw_id) : "");
-    setWybraneKompetencje(blok.kompetencje ?? []);
     setNotatkaTekst(blok.notatka ?? "");
     setPomijajWRealizacji(blok.pomijaj_w_realizacji);
-    setPokazKompetencje(false);
     setBladFormularza("");
     setZaznaczenie(null);
     setPanelSzablonu(false);
@@ -552,14 +534,13 @@ export default function HarmonogramTygodniowy() {
       tytul,
       kategoria_id: kategoriaId ? Number(kategoriaId) : null,
       zestaw_id: zestawId ? Number(zestawId) : null,
-      kompetencje: wybraneKompetencje,
       notatka: notatkaTekst.trim() === "" ? null : notatkaTekst,
       pomijaj_w_realizacji: pomijajWRealizacji,
     };
 
     const { error } = edytowanyBlokId
       ? await supabase.from("bloki_tygodniowe").update(rekord).eq("id", edytowanyBlokId)
-      : await supabase.from("bloki_tygodniowe").insert({ ...rekord, tydzien_start: tydzien });
+      : await supabase.from("bloki_tygodniowe").insert({ ...rekord, kompetencje: [], tydzien_start: tydzien });
 
     setZapisywanie(false);
 
@@ -571,10 +552,8 @@ export default function HarmonogramTygodniowy() {
 
     setTytul("");
     setZestawId("");
-    setWybraneKompetencje([]);
     setNotatkaTekst("");
     setPomijajWRealizacji(false);
-    setPokazKompetencje(false);
     setPokazFormularz(false);
     setZaznaczenie(null);
     setEdytowanyBlokId(null);
@@ -868,88 +847,11 @@ export default function HarmonogramTygodniowy() {
             />
           </div>
 
-                    <div className="flex items-center justify-between mt-3">
-            {kompetencjeWlaczone ? (
-              <button
-                type="button"
-                onClick={() => setPokazKompetencje(!pokazKompetencje)}
-                className="text-sm text-blue-600 hover:underline"
-              >
-                {pokazKompetencje
-                  ? "− Ukryj kompetencje"
-                  : wybraneKompetencje.length > 0
-                  ? `+ Kompetencje (${wybraneKompetencje.length})`
-                  : "+ Dodaj kompetencje (opcjonalnie)"}
-              </button>
-            ) : (
-              <span />
-            )}
+                    <div className="flex items-center justify-end mt-3">
             <Button onClick={zapiszBlok} disabled={zapisywanie}>
               {zapisywanie ? "Zapisywanie..." : edytowanyBlokId ? "Zapisz zmiany" : "Zapisz blok"}
             </Button>
           </div>
-
-          {kompetencjeWlaczone && pokazKompetencje && (
-            <div className="mt-3">
-              <div className="text-gray-500 text-xs mb-2">
-                Które kompetencje rozwija ten blok? (opcjonalnie)
-              </div>
-              <div className="flex flex-col gap-2">
-                {(Object.keys(FILARY) as Filar[]).map((filar) => (
-                  <div key={filar} className="flex items-center gap-2 flex-wrap">
-                    <span className="text-gray-400 text-xs w-[70px] shrink-0">
-                      {NAZWY_FILAROW[filar]}
-                    </span>
-                    {FILARY[filar].map((klucz) => (
-                      <button
-                        key={klucz}
-                        type="button"
-                        onClick={() => przelaczKompetencje(klucz)}
-                        className={`px-2.5 py-1 rounded-md text-xs border transition-colors ${
-                          wybraneKompetencje.includes(klucz)
-                            ? "bg-gray-900 border-gray-900 text-white"
-                            : "border-gray-300 text-gray-600 hover:border-gray-400"
-                        }`}
-                      >
-                        {NAZWY_KOMPETENCJI[klucz]}
-                      </button>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {pokazKompetencje && (
-            <div className="mt-3">
-              <div className="text-gray-500 text-xs mb-2">
-                Które kompetencje rozwija ten blok? (opcjonalnie)
-              </div>
-              <div className="flex flex-col gap-2">
-                {(Object.keys(FILARY) as Filar[]).map((filar) => (
-                  <div key={filar} className="flex items-center gap-2 flex-wrap">
-                    <span className="text-gray-400 text-xs w-[70px] shrink-0">
-                      {NAZWY_FILAROW[filar]}
-                    </span>
-                    {FILARY[filar].map((klucz) => (
-                      <button
-                        key={klucz}
-                        type="button"
-                        onClick={() => przelaczKompetencje(klucz)}
-                        className={`px-2.5 py-1 rounded-md text-xs border transition-colors ${
-                          wybraneKompetencje.includes(klucz)
-                            ? "bg-gray-900 border-gray-900 text-white"
-                            : "border-gray-300 text-gray-600 hover:border-gray-400"
-                        }`}
-                      >
-                        {NAZWY_KOMPETENCJI[klucz]}
-                      </button>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
 
           {bladFormularza && <p className="text-red-600 text-sm mt-3">{bladFormularza}</p>}
         </Card>

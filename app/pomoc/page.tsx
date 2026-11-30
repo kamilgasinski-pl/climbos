@@ -11,7 +11,7 @@ const SZYBKI_START: string[] = [
   "W Planner → Harmonogram tygodniowy ułóż tydzień: przeciągnij po siatce, nazwij blok, wybierz kategorię. Kliknij „Zapisz szablon”, żeby kolejne tygodnie powstawały z Twojego planu.",
   "Codziennie odhaczaj aktywności na Home (Dzisiejsze aktywności) albo w Planner → Realizacja.",
   "Po wspinaniu dodaj sesję (Home → + Dodaj nową sesję), wejdź w jej szczegóły i wpisz drogi, RPE albo dane z zegarka.",
-  "Postępy oglądaj w Statystykach (progresja, aktywność, skład ciała, historia sesji) oraz w DNA (kompetencje).",
+  "Postępy oglądaj w Statystykach (progresja, aktywność, skład ciała, historia sesji).",
 ];
 
 const SEKCJE: Sekcja[] = [
@@ -73,7 +73,7 @@ const SEKCJE: Sekcja[] = [
       },
       {
         nazwa: "Cele sesji",
-        opis: "Własne cele na tę sesję (np. „3x lot”), opcjonalnie z kompetencjami, które rozwijają. Odhaczony cel dolicza punkty do profilu kompetencji.",
+        opis: "Własne cele na tę sesję (np. „3x lot”). Odhaczaj je w trakcie sesji.",
       },
       {
         nazwa: "Drogi",
@@ -139,7 +139,7 @@ const SEKCJE: Sekcja[] = [
       },
       {
         nazwa: "Dodawanie bloków",
-        opis: "Przeciągnij myszką po siatce, żeby zaznaczyć dzień i godziny. Otworzy się formularz: nazwa, kategoria (kolor), zestaw ćwiczeń, notatka, kompetencje oraz opcja „Nie uwzględniaj w Realizacji” (np. dla odpoczynku).",
+        opis: "Przeciągnij myszką po siatce, żeby zaznaczyć dzień i godziny. Otworzy się formularz: nazwa, kategoria (kolor), zestaw ćwiczeń, notatka oraz opcja „Nie uwzględniaj w Realizacji” (np. dla odpoczynku).",
       },
       {
         nazwa: "Edycja bloków",
@@ -223,31 +223,6 @@ const SEKCJE: Sekcja[] = [
       {
         nazwa: "Zestaw w planie",
         opis: "W Harmonogramie możesz przypisać zestaw do bloku. Na Home taki blok ma przycisk prowadzący do zestawu, a postęp ćwiczeń zobaczysz na wykresach w Planner → Realizacja.",
-      },
-    ],
-  },
-  {
-    id: "dna",
-    tytul: "DNA",
-    wstep: "Twój profil wspinaczkowy, oparty na realnych danych.",
-    punkty: [
-      {
-        nazwa: "Kompetencje",
-        opis: "Wykres radarowy kompetencji (widok Ogólny: 3 filary, Szczegółowy: 13 kompetencji), oraz paski kompetencji.",
-      },
-    ],
-  },
-  {
-    id: "kompetencje",
-    tytul: "Kompetencje i punkty",
-    punkty: [
-      {
-        nazwa: "13 kompetencji w 3 filarach",
-        opis: "Mentalne: taktyka, koncentracja, kontrola emocji, pewność siebie, czytanie drogi. Techniczne: taktyka wspinaczkowa, dynamika, praca nóg, technika ruchu. Fizyczne: siła, moc, wytrzymałość, mobilność.",
-      },
-      {
-        nazwa: "Skąd biorą się punkty",
-        opis: "Z trzech źródeł: dróg (zależnie od stylu przejścia), odhaczonych bloków z Harmonogramu, które mają przypisane kompetencje, oraz odhaczonych celów sesji. Wynik widzisz w DNA.",
       },
     ],
   },

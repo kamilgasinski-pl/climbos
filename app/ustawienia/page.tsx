@@ -130,24 +130,7 @@ export default function UstawieniaStrona() {
       ) : (
         <Card className="p-5 mt-5 max-w-2xl">
           <div className="flex flex-col gap-6">
-                        <section>
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <div className="font-bold">Zarządzanie kompetencjami</div>
-                  <p className="text-gray-500 text-sm mt-0.5">
-                    Gdy włączone, możesz przypisywać kompetencje do bloków, sesji i celów oraz
-                    śledzić je w DNA. Wyłączone ukrywa tę funkcję, a zapisane dane zostają i wrócą
-                    po ponownym włączeniu.
-                  </p>
-                </div>
-                <Suwak
-                  wlaczony={ustawienia.zarzadzanie_kompetencjami}
-                  zmianaAction={(nowa) =>
-                    setUstawienia((u) => ({ ...u, zarzadzanie_kompetencjami: nowa }))
-                  }
-                />
-              </div>
-            </section>
+
             <section>
               <div className="font-bold">Poziom wspinaczkowy</div>
               <p className="text-gray-500 text-sm mt-0.5">

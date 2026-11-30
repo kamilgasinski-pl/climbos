@@ -112,7 +112,7 @@ export default function Login() {
   }
 
   return (
-    <main className="p-10 font-sans flex justify-center items-center min-h-screen">
+    <main className="p-4 md:p-10 font-sans flex justify-center items-center min-h-screen">
       <Card className="p-8 w-full max-w-sm">
         <h1 className="text-2xl font-bold mb-2">Zaloguj się do ClimbOS</h1>
 

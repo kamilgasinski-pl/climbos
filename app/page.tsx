@@ -152,7 +152,7 @@ export default function Home() {
   );
 
   return (
-    <main className="p-10 font-sans">
+    <main className="p-4 md:p-10 font-sans">
       <h1 className="text-3xl font-bold">Witaj w ClimbOS</h1>
       <p className="text-gray-500">Twój cyfrowy trener wspinaczkowy</p>
 

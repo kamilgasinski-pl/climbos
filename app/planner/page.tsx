@@ -197,7 +197,7 @@ export default function Planner() {
   const grupy = pogrupujWgWidoku(nadchodzace, widokZakres);
 
   return (
-    <main className="p-10 font-sans">
+    <main className="p-4 md:p-10 font-sans">
       <h1 className="text-3xl font-bold">Planner</h1>
       <p className="text-gray-500">Twoje nadchodzące sesje treningowe</p>
 

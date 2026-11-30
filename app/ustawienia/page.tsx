@@ -119,7 +119,7 @@ export default function UstawieniaStrona() {
   }
 
   return (
-    <main className="p-10 font-sans">
+    <main className="p-4 md:p-10 font-sans">
       <h1 className="text-3xl font-bold">Ustawienia</h1>
       <p className="text-gray-500">Dostosuj działanie aplikacji do siebie</p>
 

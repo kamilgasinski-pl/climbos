@@ -506,7 +506,7 @@ export default function Projekty({ tylkoAktywne = false }: { tylkoAktywne?: bool
               </li>
             ) : (
               <li key={p.id}>
-                <Card className="flex flex-row items-center gap-4 p-2.5">
+                <Card className="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 p-2.5">
                   {p.zdjecie_sciezka && urle[p.zdjecie_sciezka] && (
                     <a
                       href={urle[p.zdjecie_sciezka]}
@@ -522,7 +522,7 @@ export default function Projekty({ tylkoAktywne = false }: { tylkoAktywne?: bool
                       />
                     </a>
                   )}
-                  <div className="flex flex-col gap-0.5">
+                  <div className="flex flex-col gap-0.5 min-w-0 flex-1 basis-32">
                     <strong>{p.nazwa}</strong>
                     <span className="text-sm text-gray-600">
                       {p.trudnosc} ({konwertujOcene(p.trudnosc, "kurtyki", "francuska")})
@@ -531,7 +531,7 @@ export default function Projekty({ tylkoAktywne = false }: { tylkoAktywne?: bool
                       <span className="text-sm text-gray-500">Wpinki: {p.ilosc_wpinek}</span>
                     )}
                   </div>
-                  <div className="flex gap-2 ml-auto">
+                  <div className="flex flex-wrap gap-2 basis-full md:basis-auto md:ml-auto">
                     <Button size="sm" onClick={() => ustawZamkniecie(p, true)}>
                       Zamknij projekt
                     </Button>

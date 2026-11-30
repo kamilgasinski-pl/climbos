@@ -581,7 +581,7 @@ export default function SzczegolySesji() {
 
   if (ladowanie || !sesja) {
     return (
-      <main className="p-10 font-sans flex items-center gap-2 text-gray-500">
+      <main className="p-4 md:p-10 font-sans flex items-center gap-2 text-gray-500">
         <Loader2 className="animate-spin" size={20} />
         Ładowanie sesji...
       </main>
@@ -595,7 +595,7 @@ export default function SzczegolySesji() {
     "flex items-center gap-1.5 text-sm text-gray-600 cursor-pointer select-none whitespace-nowrap";
 
   return (
-    <main className="p-10 font-sans">
+    <main className="p-4 md:p-10 font-sans">
       <Link href="/sesje" className="text-gray-500 hover:underline">
         ← Wróć do listy sesji
       </Link>

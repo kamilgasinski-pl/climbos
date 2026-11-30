@@ -1,7 +1,8 @@
 "use client";
 
 import { useKompetencjeWlaczone } from "./useKompetencjeWlaczone";
-import { useState, useEffect, useRef, useSyncExternalStore } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useCzyTelefon } from "./useCzyTelefon";
 import { supabase } from "../supabaseclient";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -97,19 +98,6 @@ function opisTygodnia(tydzien: string, biezacy: string): string {
 }
 
 /** Tekstowy "odcisk" dnia, żeby sprawdzić czy dzień różni się od szablonu. */
-// Na telefonie (poniżej breakpointu md, 768 px) pokazujemy jeden dzień naraz.
-function useCzyTelefon(): boolean {
-  return useSyncExternalStore(
-    (zmiana) => {
-      const mq = window.matchMedia("(max-width: 767px)");
-      mq.addEventListener("change", zmiana);
-      return () => mq.removeEventListener("change", zmiana);
-    },
-    () => window.matchMedia("(max-width: 767px)").matches,
-    () => false
-  );
-}
-
 function dzienMiesiacISO(iso: string): string {
   const [, m, d] = iso.split("-");
   return `${Number(d)}.${m}`;

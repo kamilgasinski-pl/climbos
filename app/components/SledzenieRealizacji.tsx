@@ -5,7 +5,8 @@ import { supabase } from "../supabaseclient";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { pobierzUstawienia } from "../engine/ustawieniaEngine";
-import { Check, X } from "lucide-react";
+import { Check, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { useCzyTelefon } from "./useCzyTelefon";
 import {
   zapewnijTydzien,
   poniedzialekISO,
@@ -16,6 +17,7 @@ import {
 } from "../engine/planTygodniaEngine";
 
 const DNI_TYGODNIA = ["Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota", "Niedziela"];
+const DNI_KROTKO = ["Pon", "Wt", "Śr", "Czw", "Pt", "Sob", "Nd"];
 const KROK_HISTORII = 4;
 const LICZBA_TYGODNI_DO_PRZODU = 3;
 
@@ -79,6 +81,9 @@ export default function SledzenieRealizacji() {
   const [pokazHistorie, setPokazHistorie] = useState(false);
   const [liczbaTygodniHistorii, setLiczbaTygodniHistorii] = useState(KROK_HISTORII);
   const [dniNaWykonanie, setDniNaWykonanie] = useState(7);
+  const czyTelefon = useCzyTelefon();
+  // Tydzień wybrany w widoku telefonu (null = bieżący).
+  const [wybranyTydzien, setWybranyTydzien] = useState<string | null>(null);
 
   useEffect(() => {
     zaladuj();
@@ -157,21 +162,38 @@ export default function SledzenieRealizacji() {
 
   const biezacy = poniedzialekISO(new Date());
 
-  // Historia (jeśli rozwinięta) → bieżący tydzień → przyszłe tygodnie,
-  // ale tylko te, które mają już własny plan.
-  const tygodnie: string[] = [];
+  // Tygodnie, dla których istnieją bloki (używane do nawigacji po historii na telefonie).
+  const tygodnieZDanymi = new Set(bloki.map((b) => b.tydzien_start));
 
-  if (pokazHistorie) {
-    for (let i = liczbaTygodniHistorii; i >= 1; i--) {
-      tygodnie.push(dodajDniISO(biezacy, -7 * i));
-    }
-  }
-
-  tygodnie.push(biezacy);
-
+  // Przyszłe tygodnie pokazujemy tylko wtedy, gdy mają już własny plan.
+  const przyszle: string[] = [];
   for (let i = 1; i <= LICZBA_TYGODNI_DO_PRZODU; i++) {
     const t = dodajDniISO(biezacy, 7 * i);
-    if (zapisaneTygodnie.has(t)) tygodnie.push(t);
+    if (zapisaneTygodnie.has(t)) przyszle.push(t);
+  }
+
+  // Telefon: jeden tydzień naraz, nawigacja strzałkami po tygodniach z danymi.
+  const tygodnieNawigacji = [
+    ...[...tygodnieZDanymi].filter((t) => t < biezacy).sort(),
+    biezacy,
+    ...przyszle,
+  ];
+  const aktywnyTydzien =
+    wybranyTydzien && tygodnieNawigacji.includes(wybranyTydzien) ? wybranyTydzien : biezacy;
+  const indeksAktywnego = tygodnieNawigacji.indexOf(aktywnyTydzien);
+
+  // Komputer: historia (jeśli rozwinięta) → bieżący tydzień → przyszłe tygodnie.
+  const tygodnie: string[] = [];
+
+  if (czyTelefon) {
+    tygodnie.push(aktywnyTydzien);
+  } else {
+    if (pokazHistorie) {
+      for (let i = liczbaTygodniHistorii; i >= 1; i--) {
+        tygodnie.push(dodajDniISO(biezacy, -7 * i));
+      }
+    }
+    tygodnie.push(biezacy, ...przyszle);
   }
 
   const pokazane = new Set(tygodnie);
@@ -213,12 +235,46 @@ export default function SledzenieRealizacji() {
   }
 
   return (
-    <Card className="p-4 overflow-x-auto">
-      <div className="flex justify-end mb-3">
-        <Button variant="outline" size="sm" onClick={() => setPokazHistorie(!pokazHistorie)}>
-          {pokazHistorie ? "Ukryj historię" : "Pokaż historię"}
-        </Button>
-      </div>
+    <Card className="p-2 md:p-4 overflow-x-auto">
+      {czyTelefon ? (
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Poprzedni tydzień"
+            disabled={indeksAktywnego <= 0}
+            onClick={() => setWybranyTydzien(tygodnieNawigacji[indeksAktywnego - 1])}
+          >
+            <ChevronLeft size={18} />
+          </Button>
+          <button
+            type="button"
+            onClick={() => setWybranyTydzien(null)}
+            title="Wróć do bieżącego tygodnia"
+            className="rounded-full bg-gray-900 px-4 py-1.5 text-center text-sm text-white"
+          >
+            T{numerTygodniaISO(dataZISO(aktywnyTydzien))} · {zakresTygodnia(aktywnyTydzien)}
+            {aktywnyTydzien === biezacy && <span className="block text-[10px] opacity-70">bieżący tydzień</span>}
+            {aktywnyTydzien < biezacy && <span className="block text-[10px] opacity-70">minął · dotknij, by wrócić</span>}
+            {aktywnyTydzien > biezacy && <span className="block text-[10px] opacity-70">przyszły · dotknij, by wrócić</span>}
+          </button>
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Następny tydzień"
+            disabled={indeksAktywnego >= tygodnieNawigacji.length - 1}
+            onClick={() => setWybranyTydzien(tygodnieNawigacji[indeksAktywnego + 1])}
+          >
+            <ChevronRight size={18} />
+          </Button>
+        </div>
+      ) : (
+        <div className="flex justify-end mb-3">
+          <Button variant="outline" size="sm" onClick={() => setPokazHistorie(!pokazHistorie)}>
+            {pokazHistorie ? "Ukryj historię" : "Pokaż historię"}
+          </Button>
+        </div>
+      )}
 
       <table className="text-sm border-collapse">
         <thead>
@@ -252,7 +308,7 @@ export default function SledzenieRealizacji() {
                     rowSpan={wierszeDnia.length}
                     className={`p-2 border-t-2 border-gray-300 align-top font-bold text-gray-700 sticky left-0 ${tloParzyste}`}
                   >
-                    {nazwaDnia}
+                    {czyTelefon ? DNI_KROTKO[dzienIndex] : nazwaDnia}
                   </td>
                 )}
                 <td className={`p-2 ${i === 0 ? "border-t-2 border-gray-300" : "border-t border-gray-100"}`}>
@@ -348,7 +404,7 @@ export default function SledzenieRealizacji() {
         </div>
       )}
 
-      {pokazHistorie && (
+      {pokazHistorie && !czyTelefon && (
         <div className="mt-4 flex gap-2">
           <Button
             variant="outline"

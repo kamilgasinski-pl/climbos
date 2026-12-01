@@ -257,10 +257,12 @@ export type PunktProgresjiStylu = {
   poziomRP: number | null;
   poziomWedka: number | null;
   poziomProjekt: number | null;
+  poziomProjektCzesc: number | null;
   trudnoscOS: string | null;
   trudnoscRP: string | null;
   trudnoscWedka: string | null;
   trudnoscProjekt: string | null;
+  trudnoscProjektCzesc: string | null;
 };
 
 type SesjaDoAnalizyStylow = {
@@ -296,8 +298,10 @@ export function policzProgresjeWCzasiePoStylu(
     const rp = najtrudniejszaWStylu("RP");
     const wedka = najtrudniejszaWStylu("Wędka");
     const projekt = najtrudniejszaWStylu("Projekt");
+    // Projekt przejęty tylko w części (1/4, 1/2, 3/4) - styl "ProjektCzesc" nadaje wywołujący.
+    const projektCzesc = najtrudniejszaWStylu("ProjektCzesc");
 
-    if (!os && !rp && !wedka && !projekt) continue;
+    if (!os && !rp && !wedka && !projekt && !projektCzesc) continue;
 
     punkty.push({
       data: sesja.data_treningu,
@@ -305,10 +309,12 @@ export function policzProgresjeWCzasiePoStylu(
       poziomRP: rp ? poziomTrudnosci(rp.trudnosc, skala) : null,
       poziomWedka: wedka ? poziomTrudnosci(wedka.trudnosc, skala) : null,
       poziomProjekt: projekt ? poziomTrudnosci(projekt.trudnosc, skala) : null,
+      poziomProjektCzesc: projektCzesc ? poziomTrudnosci(projektCzesc.trudnosc, skala) : null,
       trudnoscOS: os?.trudnosc ?? null,
       trudnoscRP: rp?.trudnosc ?? null,
       trudnoscWedka: wedka?.trudnosc ?? null,
       trudnoscProjekt: projekt?.trudnosc ?? null,
+      trudnoscProjektCzesc: projektCzesc?.trudnosc ?? null,
     });
   }
 

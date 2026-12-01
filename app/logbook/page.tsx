@@ -18,6 +18,9 @@ import WykresAktywnosciRazem from "../components/WykresAktywnosciRazem";
 import WyborTypuSesji, { TypSesji } from "../components/WyborTypuSesji";
 import { Loader2 } from "lucide-react";
 import WykresObciazenia from "../components/WykresObciazenia";
+import WolumenTreningowy from "../components/WolumenTreningowy";
+import PiramidaTrudnosci from "../components/PiramidaTrudnosci";
+import PorownanieSesji from "../components/PorownanieSesji";
 import { najtrudniejszaOcena, czyUkonczonaWCalosci } from "../engine/gradeEngine";
 
 
@@ -178,6 +181,21 @@ export default function Statystyki() {
           <h2 className="text-xl font-bold mt-8 mb-3">Obciążenie treningowe sesji</h2>
           <Card className="p-4">
             <WykresObciazenia sesje={sesje} />
+          </Card>
+
+          <h2 className="text-xl font-bold mt-8 mb-3">Wolumen treningowy</h2>
+          <Card className="p-4">
+            <WolumenTreningowy sesje={sesje} />
+          </Card>
+
+          <h2 className="text-xl font-bold mt-8 mb-3">Piramida trudności</h2>
+          <Card className="p-4">
+            <PiramidaTrudnosci sesje={sesje} />
+          </Card>
+
+          <h2 className="text-xl font-bold mt-8 mb-3">Porównanie sesji</h2>
+          <Card className="p-4">
+            <PorownanieSesji sesje={sesje} />
           </Card>
 
           <h2 className="text-xl font-bold mt-8 mb-3">Skład ciała</h2>

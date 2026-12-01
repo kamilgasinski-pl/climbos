@@ -99,6 +99,18 @@ const SEKCJE: Sekcja[] = [
         opis: "Dla każdej sesji z ustawionym RPE: czas trwania (min) × RPE (1-10). Kolor słupka pokazuje typ sesji (wspinaczka, bouldering, 50:50). Sesje bez RPE są pomijane, a ich liczbę widać pod wykresem.",
       },
       {
+        nazwa: "Wolumen treningowy",
+        opis: "Łączny czas wspinania (słupki, godziny) i liczba treningów (linia) w ostatnich 12 tygodniach albo miesiącach. Przełącznik Tygodnie / Miesiące.",
+      },
+      {
+        nazwa: "Piramida trudności",
+        opis: "Ile przejść ukończonych w całości zrobiłeś w każdej trudności, od najtrudniejszych u góry. Kolory rozbijają je na OS (z Flash), RP, Projekt i Wędkę.",
+      },
+      {
+        nazwa: "Porównanie sesji",
+        opis: "Tabela ostatnich 8 sesji: czas, liczba dróg, najtrudniejsza droga, RPE, obciążenie (czas × RPE), kalorie i tętno. W każdej kolumnie najwyższa wartość ma zielone tło, na dole jest średnia.",
+      },
+      {
         nazwa: "Skład ciała",
         opis: "Każde ważenie to osobny wpis z Profilu. Wykres pokazuje zmiany wybranego parametru w czasie (przełącznik parametrów).",
       },

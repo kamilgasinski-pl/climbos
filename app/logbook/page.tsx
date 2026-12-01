@@ -1,7 +1,6 @@
 "use client";
 
 import { Card } from "@/components/ui/card";
-import { buttonVariants } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { supabase } from "../supabaseclient";
 import {
@@ -15,9 +14,8 @@ import WykresProgresjiStylow from "../components/WykresProgresjiStylow";
 import WykresPomiarowCiala from "../components/WykresPomiarowCiala";
 import WykresAktywnosci from "../components/WykresAktywnosci";
 import WyborTypuSesji, { TypSesji } from "../components/WyborTypuSesji";
-import Link from "next/link";
-import { Loader2, ChevronDown, ChevronUp } from "lucide-react";
-import { najtrudniejszaOcena, czyUkonczonaWCalosci, liczySieDoProgresji } from "../engine/gradeEngine";
+import { Loader2 } from "lucide-react";
+import { najtrudniejszaOcena, czyUkonczonaWCalosci } from "../engine/gradeEngine";
 
 
 type Przejscie = {
@@ -45,7 +43,6 @@ export default function Statystyki() {
   const [sesje, setSesje] = useState<Sesja[]>([]);
   const [bladPobierania, setBladPobierania] = useState("");
   const [ladowanie, setLadowanie] = useState(true);
-  const [rozwinieteSesje, setRozwinieteSesje] = useState<Set<number>>(new Set());
   const [widokAktywnosci, setWidokAktywnosci] = useState<TypSesji>("sportowa");
 
   useEffect(() => {
@@ -66,18 +63,6 @@ export default function Statystyki() {
     }
     setSesje(data as Sesja[]);
     setLadowanie(false);
-  }
-
-  function przelaczRozwiniecie(id: number) {
-    setRozwinieteSesje((poprzednie) => {
-      const nowe = new Set(poprzednie);
-      if (nowe.has(id)) {
-        nowe.delete(id);
-      } else {
-        nowe.add(id);
-      }
-      return nowe;
-    });
   }
 
   const wszystkiePrzejscia = sesje.flatMap((s) => s.przejscia);
@@ -182,83 +167,6 @@ export default function Statystyki() {
 
           <h2 className="text-xl font-bold mt-8 mb-3">Skład ciała</h2>
           <WykresPomiarowCiala />
-
-          <h2 className="text-xl font-bold mt-8">Historia sesji</h2>
-          <ul className="list-none p-0">
-            {sesje.map((s) => {
-              const liczbaDrog = s.przejscia.length;
-              const oceny = s.przejscia
-              .filter((p) => liczySieDoProgresji(p))
-              .map((p) => p.trudnosc);
-              const najtrudniejszaWSesji = najtrudniejszaOcena(oceny) ?? "—";
-              const rozwinieta = rozwinieteSesje.has(s.id);
-
-              return (
-                <li key={s.id}>
-                  <Card className="p-3.5">
-                    <div className="flex flex-row items-center justify-between">
-                                            <div>
-                        <strong>{s.data_treningu}</strong> — {s.miejsce}{" "}
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 align-middle">
-                          {s.typ_sesji === "bouldering" ? "Bouldering" : s.typ_sesji === "mix" ? "50:50" : "Wspinaczka"}
-                        </span>{" "}
-                        <span className="text-gray-500">
-                          ({s.czas_trwania_min} min
-                          {s.kalorie_spalone != null && ` · 🔥 ${s.kalorie_spalone} kcal`}
-                          {s.srednie_bpm != null && ` · ❤️ ${s.srednie_bpm} bpm`}
-                          {s.rpe != null && ` · ⚡ RPE ${s.rpe}`})
-                        </span>
-                        <div className="text-gray-500 text-sm mt-0.5">
-                          {liczbaDrog} {liczbaDrog === 1 ? "droga" : "dróg"} · najtrudniejsza:{" "}
-                          {najtrudniejszaWSesji}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => przelaczRozwiniecie(s.id)}
-                          className="p-2 text-gray-500 hover:text-gray-800 transition-colors"
-                        >
-                          {rozwinieta ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                        </button>
-                        <Link
-                          href={`/sesje/${s.id}`}
-                          className={buttonVariants({ variant: "outline" })}
-                        >
-                          Zobacz szczegóły
-                        </Link>
-                      </div>
-                    </div>
-
-                    {rozwinieta && (
-                      <div className="mt-3 pt-3 border-t border-gray-200 flex flex-col gap-2">
-                        {s.przejscia.length === 0 ? (
-                          <p className="text-gray-500 text-sm">Brak dróg w tej sesji.</p>
-                        ) : (
-                          s.przejscia.map((p) => (
-                            <div key={p.id} className="flex items-center gap-4 text-sm">
-                              <strong>{p.nazwa_drogi}</strong>
-                              <span className="text-gray-500">{p.trudnosc}</span>
-                              <span className="text-gray-500">{p.styl}</span>
-                              {!czyUkonczonaWCalosci(p.stopien_ukonczenia) && (
-  <span className="text-xs px-2 py-0.5 rounded-full bg-orange-100 text-orange-700">
-    {p.stopien_ukonczenia} drogi
-  </span>
-)}
-{p.blok && (
-  <span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
-    Blok
-  </span>
-)}
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    )}
-                  </Card>
-                </li>
-              );
-            })}
-          </ul>
 
           <h2 className="text-xl font-bold mt-8">Progresja na skali Kurtyki</h2>
           <Card className="px-4 py-2">

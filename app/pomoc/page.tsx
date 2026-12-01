@@ -88,7 +88,7 @@ const SEKCJE: Sekcja[] = [
   {
     id: "logbook",
     tytul: "Statystyki",
-    wstep: "Historia i wykresy Twojej wspinaczki.",
+    wstep: "Wykresy i liczby Twojej wspinaczki. Listę sesji znajdziesz w zakładce Sesje.",
     punkty: [
       {
         nazwa: "Progresja w czasie",
@@ -105,10 +105,6 @@ const SEKCJE: Sekcja[] = [
       {
         nazwa: "Statystyki",
         opis: "Te same sześć liczników co na Home.",
-      },
-      {
-        nazwa: "Historia sesji",
-        opis: "Lista sesji z typem, czasem, kalorie, tętnem, RPE, liczbą dróg i najtrudniejszą drogą. Strzałka rozwija drogi, „Zobacz szczegóły” otwiera sesję.",
       },
       {
         nazwa: "Progresja na skali Kurtyki",

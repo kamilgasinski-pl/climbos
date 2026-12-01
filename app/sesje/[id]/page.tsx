@@ -841,7 +841,7 @@ export default function SzczegolySesji() {
 
       <h2 className="text-xl font-bold mt-8">Cele sesji</h2>
       <p className="text-gray-500 text-sm mt-1">
-        Np. "3x lot" albo "3 drogi w 6c". Odhaczaj cele w trakcie sesji.
+        Np. {"\"3x lot\""} albo {"\"3 drogi w 6c\""}. Odhaczaj cele w trakcie sesji.
       </p>
 
       <Card className="p-4 mt-3">

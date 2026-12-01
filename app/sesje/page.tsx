@@ -6,7 +6,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "../supabaseclient";
 import Link from "next/link";
 import { Loader2, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
-import WyborTypuSesji, { TypSesji } from "../components/WyborTypuSesji";
+import type { TypSesji } from "../components/WyborTypuSesji";
 
 type Przejscie = {
   id: number;

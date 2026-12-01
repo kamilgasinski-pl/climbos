@@ -100,7 +100,7 @@ const SEKCJE: Sekcja[] = [
       },
       {
         nazwa: "Aktywność",
-        opis: "Przełącznik Wspinaczka sportowa / Bouldering: pierwszy widok pokazuje liczbę dróg w sesji, drugi obciążenie sesji (czas × RPE). Sesje 50:50 liczą się w obu.",
+        opis: "Przełącznik Wspinaczka sportowa / Bouldering / Razem. Pierwszy widok pokazuje liczbę dróg w sesji, drugi obciążenie sesji (czas × RPE). „Razem” łączy oba na jednym wykresie, z drogami na lewej osi i boulderingiem na prawej, dzięki czemu sesje 50:50 nie wyglądają na krótsze. Sesje 50:50 liczą się w obu widokach.",
       },
       {
         nazwa: "Statystyki",

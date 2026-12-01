@@ -353,6 +353,47 @@ export function policzIntensywnoscBoulderingu(
   return punkty;
 }
 
+export type PunktAktywnosciRazem = {
+  data: string;
+  drogi: number | null;
+  bouldering: number | null;
+};
+
+type SesjaDoAktywnosciRazem = {
+  data_treningu: string;
+  czas_trwania_min: number;
+  rpe: number | null;
+  typ_sesji: string | null;
+  przejscia: unknown[];
+};
+
+/**
+ * Dane do wspólnego wykresu aktywności: dla każdej daty liczba dróg
+ * (sesje sportowe i 50:50) oraz obciążenie boulderingowe (czas × RPE,
+ * sesje bouldering i 50:50 z ustawionym RPE). Sesje z tego samego dnia
+ * są sumowane. Brak danych danego rodzaju = null.
+ */
+export function policzAktywnoscRazem(sesje: SesjaDoAktywnosciRazem[]): PunktAktywnosciRazem[] {
+  const poDacie = new Map<string, { drogi: number | null; bouldering: number | null }>();
+
+  for (const s of sesje) {
+    const wpis = poDacie.get(s.data_treningu) ?? { drogi: null, bouldering: null };
+
+    if (s.typ_sesji !== "bouldering") {
+      wpis.drogi = (wpis.drogi ?? 0) + s.przejscia.length;
+    }
+    if ((s.typ_sesji === "bouldering" || s.typ_sesji === "mix") && s.rpe != null) {
+      wpis.bouldering = (wpis.bouldering ?? 0) + s.czas_trwania_min * s.rpe;
+    }
+    poDacie.set(s.data_treningu, wpis);
+  }
+
+  return [...poDacie.entries()]
+    .map(([data, w]) => ({ data, ...w }))
+    .filter((p) => p.drogi !== null || p.bouldering !== null)
+    .sort((a, b) => new Date(a.data).getTime() - new Date(b.data).getTime());
+}
+
 export type PasekPostepu = {
   trudnoscStartowa: string;
   trudnoscObecna: string | null;

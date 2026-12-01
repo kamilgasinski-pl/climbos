@@ -2,23 +2,33 @@
 
 export type TypSesji = "sportowa" | "bouldering" | "mix";
 
-type Props = {
-  wartosc: TypSesji;
-  zmienTypAction: (typ: TypSesji) => void;
+type Opcja<T extends string> = { typ: T; etykieta: string };
+
+type Props<T extends string> = {
+  wartosc: T;
+  zmienTypAction: (typ: T) => void;
   mieszana?: boolean;
+  /** Dodatkowe przyciski na końcu (np. widok "Razem" na wykresie aktywności). */
+  dodatkowe?: Opcja<T>[];
 };
 
-const OPCJE: { typ: TypSesji; etykieta: string }[] = [
+const OPCJE: Opcja<TypSesji>[] = [
   { typ: "sportowa", etykieta: "Wspinaczka sportowa" },
   { typ: "bouldering", etykieta: "Bouldering" },
   { typ: "mix", etykieta: "50:50" },
 ];
 
-export default function WyborTypuSesji({ wartosc, zmienTypAction, mieszana = false }: Props) {
-  const opcje = mieszana ? OPCJE : OPCJE.filter((o) => o.typ !== "mix");
+export default function WyborTypuSesji<T extends string = TypSesji>({
+  wartosc,
+  zmienTypAction,
+  mieszana = false,
+  dodatkowe = [],
+}: Props<T>) {
+  const podstawowe = (mieszana ? OPCJE : OPCJE.filter((o) => o.typ !== "mix")) as unknown as Opcja<T>[];
+  const opcje = [...podstawowe, ...dodatkowe];
 
   return (
-    <div className="inline-flex rounded-full bg-gray-100 p-1 gap-1">
+    <div className="inline-flex flex-wrap rounded-full bg-gray-100 p-1 gap-1">
       {opcje.map((opcja) => (
         <button
           key={opcja.typ}

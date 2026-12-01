@@ -8,11 +8,13 @@ import {
   policzProgresjeWCzasiePoStylu,
   policzAktywnoscWCzasie,
   policzIntensywnoscBoulderingu,
+  policzAktywnoscRazem,
 } from "../engine/progressionEngine";
 import PasekTrudnosciProsty from "../components/PasekTrudnosciProsty";
 import WykresProgresjiStylow from "../components/WykresProgresjiStylow";
 import WykresPomiarowCiala from "../components/WykresPomiarowCiala";
 import WykresAktywnosci from "../components/WykresAktywnosci";
+import WykresAktywnosciRazem from "../components/WykresAktywnosciRazem";
 import WyborTypuSesji, { TypSesji } from "../components/WyborTypuSesji";
 import { Loader2 } from "lucide-react";
 import { najtrudniejszaOcena, czyUkonczonaWCalosci } from "../engine/gradeEngine";
@@ -43,7 +45,7 @@ export default function Statystyki() {
   const [sesje, setSesje] = useState<Sesja[]>([]);
   const [bladPobierania, setBladPobierania] = useState("");
   const [ladowanie, setLadowanie] = useState(true);
-  const [widokAktywnosci, setWidokAktywnosci] = useState<TypSesji>("sportowa");
+  const [widokAktywnosci, setWidokAktywnosci] = useState<TypSesji | "razem">("sportowa");
 
   useEffect(() => {
     pobierzDane();
@@ -106,6 +108,7 @@ export default function Statystyki() {
     wartosc: p.liczbaPrzejsc,
   }));
   const aktywnoscBoulderingu = policzIntensywnoscBoulderingu(sesjeBoulderingu);
+  const aktywnoscRazem = policzAktywnoscRazem(sesje);
 
   return (
     <main className="p-4 md:p-10 font-sans">
@@ -128,10 +131,16 @@ export default function Statystyki() {
 
           <div className="flex items-center justify-between mt-8 mb-3">
             <h2 className="text-xl font-bold">Aktywność</h2>
-            <WyborTypuSesji wartosc={widokAktywnosci} zmienTypAction={setWidokAktywnosci} />
+            <WyborTypuSesji
+              wartosc={widokAktywnosci}
+              zmienTypAction={setWidokAktywnosci}
+              dodatkowe={[{ typ: "razem", etykieta: "Razem" }]}
+            />
           </div>
           <Card className="p-4">
-            {widokAktywnosci === "bouldering" ? (
+            {widokAktywnosci === "razem" ? (
+              <WykresAktywnosciRazem dane={aktywnoscRazem} />
+            ) : widokAktywnosci === "bouldering" ? (
               <WykresAktywnosci dane={aktywnoscBoulderingu} jednostka="pkt (czas × RPE)" kolor="#9333ea" />
             ) : (
               <WykresAktywnosci dane={aktywnoscSportowa} jednostka="dróg" />

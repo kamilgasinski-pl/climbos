@@ -95,6 +95,10 @@ const SEKCJE: Sekcja[] = [
         opis: "Wykres najtrudniejszej drogi w każdej sesji, z osobną linią dla OS (razem z Flash), RP, Projektu i Wędki (legenda pod wykresem). Liczą się drogi ukończone w całości (także z blokiem). Projekt przejęty tylko w części (1/4, 1/2, 3/4) ma osobną, przerywaną linię „Projekt – część drogi”.",
       },
       {
+        nazwa: "Obciążenie treningowe sesji",
+        opis: "Dla każdej sesji z ustawionym RPE: czas trwania (min) × RPE (1-10). Kolor słupka pokazuje typ sesji (wspinaczka, bouldering, 50:50). Sesje bez RPE są pomijane, a ich liczbę widać pod wykresem.",
+      },
+      {
         nazwa: "Skład ciała",
         opis: "Każde ważenie to osobny wpis z Profilu. Wykres pokazuje zmiany wybranego parametru w czasie (przełącznik parametrów).",
       },

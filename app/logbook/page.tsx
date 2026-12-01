@@ -17,6 +17,7 @@ import WykresAktywnosci from "../components/WykresAktywnosci";
 import WykresAktywnosciRazem from "../components/WykresAktywnosciRazem";
 import WyborTypuSesji, { TypSesji } from "../components/WyborTypuSesji";
 import { Loader2 } from "lucide-react";
+import WykresObciazenia from "../components/WykresObciazenia";
 import { najtrudniejszaOcena, czyUkonczonaWCalosci } from "../engine/gradeEngine";
 
 
@@ -172,6 +173,11 @@ export default function Statystyki() {
               <div className="text-gray-500 text-sm">Łączna liczba przejść</div>
               <div className="text-xl font-bold">{calkowitaLiczbaPrzejsc}</div>
             </div>
+          </Card>
+
+          <h2 className="text-xl font-bold mt-8 mb-3">Obciążenie treningowe sesji</h2>
+          <Card className="p-4">
+            <WykresObciazenia sesje={sesje} />
           </Card>
 
           <h2 className="text-xl font-bold mt-8 mb-3">Skład ciała</h2>

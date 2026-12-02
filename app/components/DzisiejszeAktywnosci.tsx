@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "../supabaseclient";
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
-import { Check, Dumbbell } from "lucide-react";
+import { Check, Dumbbell, HeartPulse } from "lucide-react";
+import { KOLOR_FIZJO, TLO_FIZJO } from "./fizjoStyl";
 import { zapewnijTydzien, poniedzialekISO } from "../engine/planTygodniaEngine";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -16,7 +17,7 @@ type BlokDzisiaj = {
   godzina_koniec: string;
   tytul: string;
   kategorie_treningowe: { nazwa: string; kolor: string } | null;
-  zestawy_cwiczen: { id: number; nazwa: string } | null;
+  zestawy_cwiczen: { id: number; nazwa: string; typ: "trening" | "fizjo" } | null;
 };
 
 type Wykonanie = {
@@ -77,7 +78,7 @@ export default function DzisiejszeAktywnosci({ onZmianaAction }: Props) {
       supabase
         .from("bloki_tygodniowe")
         .select(
-          "id, godzina_start, godzina_koniec, tytul, kategorie_treningowe(nazwa, kolor), zestawy_cwiczen(id, nazwa)"
+          "id, godzina_start, godzina_koniec, tytul, kategorie_treningowe(nazwa, kolor), zestawy_cwiczen(id, nazwa, typ)"
         )
         .eq("tydzien_start", tydzienStart)
         .eq("dzien_tygodnia", dzisiejszyIndeks())
@@ -180,13 +181,18 @@ export default function DzisiejszeAktywnosci({ onZmianaAction }: Props) {
       ) : (
         <ul className="flex flex-col gap-2">
           {bloki.map((b) => {
-            const kolor = b.kategorie_treningowe?.kolor ?? "#9ca3af";
+            const fizjo = b.zestawy_cwiczen?.typ === "fizjo";
+            const kolor = fizjo ? KOLOR_FIZJO : b.kategorie_treningowe?.kolor ?? "#9ca3af";
             const wykonano = wykonania.some((w) => w.blok_id === b.id);
             return (
               <li
                 key={`blok-${b.id}`}
                 className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-3 py-2"
-                style={{ backgroundColor: kolor + "1a", borderLeft: `3px solid ${kolor}` }}
+                style={{
+                  backgroundColor: kolor + "1a",
+                  backgroundImage: fizjo ? TLO_FIZJO : undefined,
+                  borderLeft: `${fizjo ? 4 : 3}px solid ${kolor}`,
+                }}
               >
                 <button
                   onClick={() => przelaczWykonanie(b.id)}
@@ -211,12 +217,14 @@ export default function DzisiejszeAktywnosci({ onZmianaAction }: Props) {
                 </span>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 basis-full pl-8 md:pl-0 md:basis-auto md:ml-auto">
                   {b.zestawy_cwiczen && (
-                                        <Link
-                      href="/planner?tab=zestawy"
-                      className={`${buttonVariants({ size: "sm" })} max-w-full`}
-                      title={`Otwórz zestaw: ${b.zestawy_cwiczen.nazwa}`}
+                    <Link
+                      href={fizjo ? "/planner?tab=fizjoterapia" : "/planner?tab=zestawy"}
+                      className={`${buttonVariants({ size: "sm" })} max-w-full ${
+                        fizjo ? "bg-emerald-600 hover:bg-emerald-700 text-white" : ""
+                      }`}
+                      title={`${fizjo ? "Otwórz fizjoterapię" : "Otwórz zestaw"}: ${b.zestawy_cwiczen.nazwa}`}
                     >
-                      <Dumbbell size={12} />
+                      {fizjo ? <HeartPulse size={12} /> : <Dumbbell size={12} />}
                       {b.zestawy_cwiczen.nazwa}
                     </Link>
                   )}

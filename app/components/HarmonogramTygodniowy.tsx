@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import KategorieManager, { Kategoria } from "./KategorieManager";
-import { X, Pencil, StickyNote, Dumbbell, ChevronLeft, ChevronRight } from "lucide-react";
+import { X, Pencil, StickyNote, Dumbbell, HeartPulse, ChevronLeft, ChevronRight } from "lucide-react";
+import { KOLOR_FIZJO, TLO_FIZJO } from "./fizjoStyl";
 import {
   zapewnijTydzien,
   oznaczTydzien,
@@ -45,7 +46,11 @@ type Blok = {
 type ZestawSkrot = {
   id: number;
   nazwa: string;
+  typ: "trening" | "fizjo";
+  urazy: { nazwa: string } | null;
 };
+
+const OPCJE_POWTORZEN_TYGODNI = [1, 2, 4, 8];
 
 type Zaznaczenie = {
   dzien: number;
@@ -138,6 +143,9 @@ export default function HarmonogramTygodniowy() {
   const [tytul, setTytul] = useState("");
   const [kategoriaId, setKategoriaId] = useState("");
   const [zestawId, setZestawId] = useState("");
+  // Powtarzanie bloków fizjoterapii: dodatkowe dni tygodnia i liczba tygodni (łącznie z bieżącym).
+  const [powtorzDni, setPowtorzDni] = useState<number[]>([]);
+  const [powtorzTygodnie, setPowtorzTygodnie] = useState(1);
   const [notatkaTekst, setNotatkaTekst] = useState("");
   const [pomijajWRealizacji, setPomijajWRealizacji] = useState(false);
   const [edytowanyBlokId, setEdytowanyBlokId] = useState<number | null>(null);
@@ -245,14 +253,14 @@ export default function HarmonogramTygodniowy() {
   async function pobierzZestawy() {
     const { data, error } = await supabase
       .from("zestawy_cwiczen")
-      .select("id, nazwa")
+      .select("id, nazwa, typ, urazy(nazwa)")
       .order("created_at", { ascending: true });
 
     if (error) {
       console.error("Błąd pobierania zestawów:", error);
       return;
     }
-    setZestawy(data as ZestawSkrot[]);
+    setZestawy(data as unknown as ZestawSkrot[]);
   }
 
   async function odswiezSzablon() {
@@ -357,6 +365,8 @@ export default function HarmonogramTygodniowy() {
           setTytul("");
           setKategoriaId("");
           setZestawId("");
+          setPowtorzDni([]);
+          setPowtorzTygodnie(1);
           setNotatkaTekst("");
           setPomijajWRealizacji(false);
         }
@@ -398,7 +408,7 @@ export default function HarmonogramTygodniowy() {
       tryb,
       dlugosc: koniecIdx - startIdx,
       uchwytOffset,
-      kolor: blok.kategorie_treningowe?.kolor ?? "#9ca3af",
+      kolor: czyBlokFizjo(blok) ? KOLOR_FIZJO : blok.kategorie_treningowe?.kolor ?? "#9ca3af",
     });
     setPodgladBloku({ dzien: blok.dzien_tygodnia, start: startIdx, koniec: koniecIdx });
     setPokazFormularz(false);
@@ -466,6 +476,16 @@ export default function HarmonogramTygodniowy() {
     pobierzBloki(tydzien);
   }
 
+  function czyBlokFizjo(blok: { zestaw_id: number | null }): boolean {
+    return blok.zestaw_id !== null && zestawy.find((z) => z.id === blok.zestaw_id)?.typ === "fizjo";
+  }
+
+  const wybranyZestawFizjo = zestawy.find((z) => String(z.id) === zestawId && z.typ === "fizjo");
+
+  function przelaczDzienPowtorzenia(d: number) {
+    setPowtorzDni((aktualne) => (aktualne.includes(d) ? aktualne.filter((x) => x !== d) : [...aktualne, d]));
+  }
+
   function przelaczZestaw(zestaw: ZestawSkrot) {
     const juzWybrany = zestawId === String(zestaw.id);
     setZestawId(juzWybrany ? "" : String(zestaw.id));
@@ -484,6 +504,8 @@ export default function HarmonogramTygodniowy() {
   }
 
   function anulujFormularz() {
+    setPowtorzDni([]);
+    setPowtorzTygodnie(1);
     setPokazFormularz(false);
     setZaznaczenie(null);
     setEdytowanyBlokId(null);
@@ -538,9 +560,47 @@ export default function HarmonogramTygodniowy() {
       pomijaj_w_realizacji: pomijajWRealizacji,
     };
 
-    const { error } = edytowanyBlokId
-      ? await supabase.from("bloki_tygodniowe").update(rekord).eq("id", edytowanyBlokId)
-      : await supabase.from("bloki_tygodniowe").insert({ ...rekord, kompetencje: [], tydzien_start: tydzien });
+    // Blok fizjoterapii można powtórzyć na kilka dni i kilka kolejnych tygodni.
+    const dniPowtorzen = Array.from(new Set([Number(dzien), ...powtorzDni])).sort((a, b) => a - b);
+    const powtarzamy =
+      !edytowanyBlokId && wybranyZestawFizjo && (dniPowtorzen.length > 1 || powtorzTygodnie > 1);
+
+    let error;
+    if (powtarzamy) {
+      const granica = dodajDniISO(biezacyTydzien, 7 * LICZBA_TYGODNI_DO_PRZODU);
+      const tygodnieDocelowe: string[] = [];
+      for (let i = 0; i < powtorzTygodnie; i++) {
+        const t = dodajDniISO(tydzien, 7 * i);
+        if (t <= granica) tygodnieDocelowe.push(t);
+      }
+
+      try {
+        // Przyszłe tygodnie najpierw dostają swój plan (z szablonu), dopiero potem nowe bloki.
+        for (const t of tygodnieDocelowe) await zapewnijTydzien(t);
+      } catch (e) {
+        console.error("Błąd przygotowania tygodni do powtórzeń:", e);
+        setZapisywanie(false);
+        setBladFormularza("Nie udało się przygotować kolejnych tygodni. Spróbuj ponownie.");
+        return;
+      }
+
+      // Jedna linia na dzień tygodnia, żeby Realizacja zestawiała kolejne tygodnie w jednym wierszu.
+      const wiersze = dniPowtorzen.flatMap((d) => {
+        const liniaId = crypto.randomUUID();
+        return tygodnieDocelowe.map((t) => ({
+          ...rekord,
+          dzien_tygodnia: d,
+          kompetencje: [],
+          tydzien_start: t,
+          linia_id: liniaId,
+        }));
+      });
+      ({ error } = await supabase.from("bloki_tygodniowe").insert(wiersze));
+    } else {
+      ({ error } = edytowanyBlokId
+        ? await supabase.from("bloki_tygodniowe").update(rekord).eq("id", edytowanyBlokId)
+        : await supabase.from("bloki_tygodniowe").insert({ ...rekord, kompetencje: [], tydzien_start: tydzien }));
+    }
 
     setZapisywanie(false);
 
@@ -552,6 +612,8 @@ export default function HarmonogramTygodniowy() {
 
     setTytul("");
     setZestawId("");
+    setPowtorzDni([]);
+    setPowtorzTygodnie(1);
     setNotatkaTekst("");
     setPomijajWRealizacji(false);
     setPokazFormularz(false);
@@ -798,33 +860,111 @@ export default function HarmonogramTygodniowy() {
 
           <div className="mt-3">
             <div className="text-gray-500 text-xs mb-2">Zestaw ćwiczeń (opcjonalnie)</div>
-            {zestawy.length === 0 ? (
+            {zestawy.filter((z) => z.typ === "trening").length === 0 ? (
               <p className="text-gray-400 text-xs">
                 Brak zestawów — utwórz pierwszy w zakładce „Zestawy".
               </p>
             ) : (
               <div className="flex flex-wrap gap-2">
-                {zestawy.map((z) => {
-                  const wybrany = zestawId === String(z.id);
-                  return (
-                    <button
-                      key={z.id}
-                      type="button"
-                      onClick={() => przelaczZestaw(z)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border transition-colors ${
-                        wybrany
-                          ? "bg-gray-900 border-gray-900 text-white"
-                          : "border-gray-300 text-gray-600 hover:border-gray-400"
-                      }`}
-                    >
-                      <Dumbbell size={13} />
-                      {z.nazwa}
-                    </button>
-                  );
-                })}
+                {zestawy
+                  .filter((z) => z.typ === "trening")
+                  .map((z) => {
+                    const wybrany = zestawId === String(z.id);
+                    return (
+                      <button
+                        key={z.id}
+                        type="button"
+                        onClick={() => przelaczZestaw(z)}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border transition-colors ${
+                          wybrany
+                            ? "bg-gray-900 border-gray-900 text-white"
+                            : "border-gray-300 text-gray-600 hover:border-gray-400"
+                        }`}
+                      >
+                        <Dumbbell size={13} />
+                        {z.nazwa}
+                      </button>
+                    );
+                  })}
               </div>
             )}
           </div>
+
+          {zestawy.some((z) => z.typ === "fizjo") && (
+            <div className="mt-3 rounded-md border border-emerald-200 bg-emerald-50/50 p-3">
+              <div className="text-emerald-800 text-xs mb-2 flex items-center gap-1.5 font-medium">
+                <HeartPulse size={13} /> Fizjoterapia (zestaw rehabilitacyjny)
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {zestawy
+                  .filter((z) => z.typ === "fizjo")
+                  .map((z) => {
+                    const wybrany = zestawId === String(z.id);
+                    return (
+                      <button
+                        key={z.id}
+                        type="button"
+                        onClick={() => przelaczZestaw(z)}
+                        title={z.urazy ? `Uraz: ${z.urazy.nazwa}` : undefined}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border transition-colors ${
+                          wybrany
+                            ? "bg-emerald-600 border-emerald-600 text-white"
+                            : "border-emerald-400 text-emerald-700 hover:bg-emerald-100"
+                        }`}
+                      >
+                        <HeartPulse size={13} />
+                        {z.nazwa}
+                        {z.urazy && <span className="text-xs opacity-70">· {z.urazy.nazwa}</span>}
+                      </button>
+                    );
+                  })}
+              </div>
+
+              {wybranyZestawFizjo && !edytowanyBlokId && (
+                <div className="mt-3">
+                  <div className="text-emerald-800 text-xs mb-1.5">Powtarzaj w dni:</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {DNI_SKROT.map((nazwa, d) => {
+                      const glowny = d === Number(dzien);
+                      const aktywny = glowny || powtorzDni.includes(d);
+                      return (
+                        <button
+                          key={d}
+                          type="button"
+                          disabled={glowny}
+                          onClick={() => przelaczDzienPowtorzenia(d)}
+                          className={`rounded-full px-3 py-1 text-sm border transition-colors ${
+                            aktywny
+                              ? "bg-emerald-600 border-emerald-600 text-white"
+                              : "border-emerald-400 text-emerald-700 hover:bg-emerald-100"
+                          } ${glowny ? "opacity-80 cursor-default" : ""}`}
+                        >
+                          {nazwa}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="text-emerald-800 text-xs mt-3 mb-1.5">Przez ile tygodni (od wybranego):</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {OPCJE_POWTORZEN_TYGODNI.map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => setPowtorzTygodnie(n)}
+                        className={`rounded-full px-3 py-1 text-sm border transition-colors ${
+                          powtorzTygodnie === n
+                            ? "bg-emerald-600 border-emerald-600 text-white"
+                            : "border-emerald-400 text-emerald-700 hover:bg-emerald-100"
+                        }`}
+                      >
+                        {n === 1 ? "tylko ten" : `${n} tyg.`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           <label className="flex items-center gap-2 mt-3 text-sm text-gray-600 cursor-pointer select-none w-fit">
             <input
@@ -962,7 +1102,8 @@ export default function HarmonogramTygodniowy() {
                 const koniec = godzinaNaLiczbe(blok.godzina_koniec);
                 const rowStart = Math.floor(start - GODZINA_START_SIATKI) + 2;
                 const rowEnd = Math.ceil(koniec - GODZINA_START_SIATKI) + 2;
-                const kolor = blok.kategorie_treningowe?.kolor ?? "#9ca3af";
+                const fizjo = czyBlokFizjo(blok);
+                const kolor = fizjo ? KOLOR_FIZJO : blok.kategorie_treningowe?.kolor ?? "#9ca3af";
                 const zestawBloku = blok.zestaw_id
                   ? zestawy.find((z) => z.id === blok.zestaw_id)
                   : undefined;
@@ -975,7 +1116,8 @@ export default function HarmonogramTygodniowy() {
                       gridColumn: dniWidoczne.indexOf(blok.dzien_tygodnia) + 2,
                       gridRow: `${rowStart} / ${rowEnd}`,
                       backgroundColor: kolor + "33",
-                      borderLeft: `3px solid ${kolor}`,
+                      backgroundImage: fizjo ? TLO_FIZJO : undefined,
+                      borderLeft: `${fizjo ? 4 : 3}px solid ${kolor}`,
                       pointerEvents: przeciaganieBloku ? "none" : undefined,
                     }}
                     onMouseDown={(e) => rozpocznijPrzeciaganieBloku(e, blok, "przesun")}
@@ -999,8 +1141,12 @@ export default function HarmonogramTygodniowy() {
                         {blok.tytul}
                       </span>
                       {zestawBloku && (
-                        <span title={`Zestaw: ${zestawBloku.nazwa}`} className="shrink-0 flex">
-                          <Dumbbell size={10} className="opacity-70" style={{ color: kolor }} />
+                        <span title={`${fizjo ? "Fizjoterapia" : "Zestaw"}: ${zestawBloku.nazwa}`} className="shrink-0 flex">
+                          {fizjo ? (
+                            <HeartPulse size={11} style={{ color: kolor }} />
+                          ) : (
+                            <Dumbbell size={10} className="opacity-70" style={{ color: kolor }} />
+                          )}
                         </span>
                       )}
                       {blok.notatka && (

@@ -189,7 +189,7 @@ const SEKCJE: Sekcja[] = [
       },
       {
         nazwa: "Cele długo-, średnio- i krótkoterminowe",
-        opis: "Długoterminowe to lista (np. rok, sezon). Średnio- i krótkoterminowe układasz w czterech kolumnach: Fizyczne, Techniczne, Mentalne i Inne. Każdy cel może mieć termin (po terminie robi się czerwony) oraz notatkę, np. opis i kryteria sukcesu. Notatka jest domyślnie zwinięta – kliknij „Pokaż notatkę”, żeby ją rozwinąć. Ołówek edytuje, krzyżyk usuwa.",
+        opis: "Długoterminowe to lista (np. rok, sezon). Średnio- i krótkoterminowe układasz w czterech kolumnach: Fizyczne, Techniczne, Mentalne i Inne. Cele są ułożone alfabetycznie po nazwie (z numerami po kolei, np. „01”, „02”, „10”), a wykonane lądują na dole listy, więc numeruj nazwy, jeśli zależy Ci na kolejności. Każdy cel może mieć termin (po terminie robi się czerwony) oraz notatkę, np. opis i kryteria sukcesu. Notatka jest domyślnie zwinięta – kliknij „Pokaż notatkę”, żeby ją rozwinąć. Ołówek edytuje, krzyżyk usuwa.",
       },
       {
         nazwa: "Zrealizowane cele",

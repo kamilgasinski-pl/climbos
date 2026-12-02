@@ -186,7 +186,14 @@ export default function PiramidaRozwoju() {
     setLadowanie(false);
   }
 
-  const celeDlugoterminowe = celePosrednie.filter((c) => c.kategoria === "dlugoterminowy");
+  function porownajCele(a: CelPosredni, b: CelPosredni): number {
+    if (a.wykonany !== b.wykonany) return a.wykonany ? 1 : -1;
+    return a.tytul.localeCompare(b.tytul, "pl", { numeric: true, sensitivity: "base" });
+  }
+
+  const celeDlugoterminowe = celePosrednie
+    .filter((c) => c.kategoria === "dlugoterminowy")
+    .sort(porownajCele);
 
   const celeZrealizowane = celePosrednie
     .filter((c) => c.wykonany)
@@ -197,7 +204,7 @@ export default function PiramidaRozwoju() {
     });
 
   function celeWKomorce(kategoria: "sredni" | "krotki", filar: Filar) {
-    return celePosrednie.filter((c) => c.kategoria === kategoria && c.filar === filar);
+    return celePosrednie.filter((c) => c.kategoria === kategoria && c.filar === filar).sort(porownajCele);
   }
 
   async function zapiszCelGlowny() {

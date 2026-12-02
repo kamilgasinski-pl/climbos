@@ -136,10 +136,12 @@ function formatujDate(data: string): string {
 type Props = {
   cwiczenie: Cwiczenie;
   zmianaAction: () => void;
-  usunAction: (id: number) => void;
+  usunAction?: (id: number) => void;
+  /** Tylko wpisy wykonań: bez edycji i usuwania samego ćwiczenia (np. w Realizacji). */
+  tylkoWpisy?: boolean;
 };
 
-export default function CwiczenieKarta({ cwiczenie, zmianaAction, usunAction }: Props) {
+export default function CwiczenieKarta({ cwiczenie, zmianaAction, usunAction, tylkoWpisy = false }: Props) {
   const [wykonania, setWykonania] = useState<WykonanieCwiczenia[]>([]);
   const [ladowanie, setLadowanie] = useState(true);
 
@@ -376,17 +378,19 @@ export default function CwiczenieKarta({ cwiczenie, zmianaAction, usunAction }: 
               : "Jeszcze bez wpisów"}
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <button onClick={rozpocznijEdycje} className="text-gray-400 hover:text-blue-600">
-            <Pencil size={14} />
-          </button>
-          <button
-            onClick={() => usunAction(cwiczenie.id)}
-            className="text-gray-400 hover:text-red-600"
-          >
-            <X size={14} />
-          </button>
-        </div>
+        {!tylkoWpisy && (
+          <div className="flex items-center gap-2 shrink-0">
+            <button onClick={rozpocznijEdycje} className="text-gray-400 hover:text-blue-600">
+              <Pencil size={14} />
+            </button>
+            <button
+              onClick={() => usunAction?.(cwiczenie.id)}
+              className="text-gray-400 hover:text-red-600"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        )}
       </div>
 
       <ListaLinkow linki={cwiczenie.linki ?? []} maly />

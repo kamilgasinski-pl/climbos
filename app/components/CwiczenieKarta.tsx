@@ -160,6 +160,7 @@ export default function CwiczenieKarta({ cwiczenie, zmianaAction, usunAction, ty
   const [nazwaEdycji, setNazwaEdycji] = useState(cwiczenie.nazwa);
   const [sledzoneEdycji, setSledzoneEdycji] = useState<PoleSledzenia[]>(cwiczenie.sledzone);
   const [linkiEdycji, setLinkiEdycji] = useState<LinkZestawu[]>(cwiczenie.linki ?? []);
+  const [opisZwiniety, setOpisZwiniety] = useState(false);
   const [opisEdycji, setOpisEdycji] = useState(cwiczenie.opis ?? "");
   const [bladEdycji, setBladEdycji] = useState("");
 
@@ -408,9 +409,21 @@ export default function CwiczenieKarta({ cwiczenie, zmianaAction, usunAction, ty
       </div>
 
       {cwiczenie.opis && (
-        <p className="text-gray-600 text-sm whitespace-pre-line border-l-2 border-gray-200 pl-2">
-          {cwiczenie.opis}
-        </p>
+        <div>
+          <button
+            type="button"
+            onClick={() => setOpisZwiniety(!opisZwiniety)}
+            className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-800"
+          >
+            {opisZwiniety ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
+            {opisZwiniety ? "Pokaż opis" : "Ukryj opis"}
+          </button>
+          {!opisZwiniety && (
+            <p className="text-gray-600 text-sm whitespace-pre-line border-l-2 border-gray-200 pl-2 mt-1">
+              {cwiczenie.opis}
+            </p>
+          )}
+        </div>
       )}
 
       <ListaLinkow linki={cwiczenie.linki ?? []} maly />
@@ -473,7 +486,10 @@ export default function CwiczenieKarta({ cwiczenie, zmianaAction, usunAction, ty
         </div>
       ) : (
         <div className="flex items-center gap-2 flex-wrap">
-          <button onClick={otworzFormularz} className={KLASA_PIGULKI}>
+          <button
+            onClick={otworzFormularz}
+            className="inline-flex items-center gap-1 rounded-full border border-gray-900 bg-gray-900 px-3 py-1 text-sm text-white transition-colors hover:bg-gray-700"
+          >
             <Plus size={13} /> Zapisz wykonanie
           </button>
           {wykonania.length > 0 && (

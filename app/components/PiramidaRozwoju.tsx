@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/select";
 import { SKALA_KURTYKI } from "../engine/gradeEngine";
 import { Check, Plus, X, Pencil } from "lucide-react";
+import Konfetti from "./Konfetti";
 
 type Filar = "fizyczne" | "techniczne" | "mentalne" | "inne";
 type TypCelu = "poziom" | "tekstowy";
@@ -73,6 +74,7 @@ export default function PiramidaRozwoju() {
   const [celePosrednie, setCelePosrednie] = useState<CelPosredni[]>([]);
   const [ladowanie, setLadowanie] = useState(true);
   const [blad, setBlad] = useState("");
+  const [konfetti, setKonfetti] = useState(0);
 
   const [edycjaCeluGlownego, setEdycjaCeluGlownego] = useState(false);
   const [typCelu, setTypCelu] = useState<TypCelu>("poziom");
@@ -269,6 +271,7 @@ export default function PiramidaRozwoju() {
         c.id === cel.id ? { ...c, wykonany: nowyStan, data_wykonania: nowaData } : c
       )
     );
+    if (nowyStan) setKonfetti((n) => n + 1);
   }
 
   async function usunCel(id: number) {
@@ -393,6 +396,7 @@ export default function PiramidaRozwoju() {
 
   return (
     <div className="mb-10 flex flex-col gap-4">
+      <Konfetti wyzwalacz={konfetti} />
       {/* Cel główny */}
       <Card className="p-4">
         {edycjaCeluGlownego ? (

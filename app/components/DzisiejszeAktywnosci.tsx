@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import Link from "next/link";
 import { Check, Dumbbell, HeartPulse } from "lucide-react";
 import { KOLOR_FIZJO, TLO_FIZJO } from "./fizjoStyl";
+import Konfetti from "./Konfetti";
 import { zapewnijTydzien, poniedzialekISO } from "../engine/planTygodniaEngine";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -55,6 +56,7 @@ export default function DzisiejszeAktywnosci({ onZmianaAction }: Props) {
   const [celeDzienne, setCeleDzienne] = useState<CelDzienny[]>([]);
   const [ladowanie, setLadowanie] = useState(true);
   const [blad, setBlad] = useState("");
+  const [konfetti, setKonfetti] = useState(0);
 
   const tydzienStart = poniedzialekISO(new Date());
   const dzisiaj = toISODate(new Date());
@@ -127,6 +129,7 @@ export default function DzisiejszeAktywnosci({ onZmianaAction }: Props) {
         return;
       }
       setWykonania((poprzednie) => [...poprzednie, data as Wykonanie]);
+      if (wszystkoGotowe([...wykonania, data as Wykonanie], celeDzienne)) setKonfetti((n) => n + 1);
     }
 
     onZmianaAction?.();
@@ -144,8 +147,17 @@ export default function DzisiejszeAktywnosci({ onZmianaAction }: Props) {
       return;
     }
 
-    setCeleDzienne((poprzednie) =>
-      poprzednie.map((c) => (c.id === cel.id ? { ...c, wykonany: !c.wykonany } : c))
+    const noweCele = celeDzienne.map((c) => (c.id === cel.id ? { ...c, wykonany: !c.wykonany } : c));
+    setCeleDzienne(noweCele);
+    if (!cel.wykonany && wszystkoGotowe(wykonania, noweCele)) setKonfetti((n) => n + 1);
+  }
+
+  // Wszystkie dzisiejsze bloki i dodatkowe aktywności są odhaczone (i jest co odhaczać).
+  function wszystkoGotowe(listaWykonan: Wykonanie[], listaCelow: CelDzienny[]): boolean {
+    if (bloki.length + listaCelow.length === 0) return false;
+    return (
+      bloki.every((b) => listaWykonan.some((w) => w.blok_id === b.id)) &&
+      listaCelow.every((c) => c.wykonany)
     );
   }
 
@@ -154,6 +166,7 @@ export default function DzisiejszeAktywnosci({ onZmianaAction }: Props) {
 
   return (
     <Card className="p-4 mt-6">
+      <Konfetti wyzwalacz={konfetti} />
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-3">
         <h2 className="font-bold text-lg">Dzisiejsze aktywności</h2>
         <div className="flex flex-wrap items-center gap-3">

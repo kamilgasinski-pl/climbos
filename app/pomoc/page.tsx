@@ -38,7 +38,7 @@ const SEKCJE: Sekcja[] = [
       },
       {
         nazwa: "Dzisiejsze aktywności",
-        opis: "Bloki z planu bieżącego tygodnia przypadające na dziś (oprócz oznaczonych „Nie uwzględniaj w Realizacji”) oraz aktywności jednodniowe dodane w Planner → Cele. Odhaczenie bloku zapisuje się też w Realizacji. Jeśli blok ma zestaw ćwiczeń, obok jest przycisk prowadzący do zestawu.",
+        opis: "Bloki z planu bieżącego tygodnia przypadające na dziś (oprócz oznaczonych „Nie uwzględniaj w Realizacji”) oraz aktywności jednodniowe dodane w Planner → Cele. Odhaczenie bloku zapisuje się też w Realizacji. Jeśli blok ma zestaw ćwiczeń, obok jest przycisk prowadzący do zestawu. Gdy odhaczysz ostatnią z dzisiejszych aktywności, na ekranie spadnie konfetti. To samo dzieje się po wykonaniu celu w Planner → Cele (system z ustawieniem ograniczenia ruchu go nie pokaże).",
       },
       {
         nazwa: "Ostatnia sesja",

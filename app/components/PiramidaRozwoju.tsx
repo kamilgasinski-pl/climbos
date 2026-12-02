@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SKALA_KURTYKI } from "../engine/gradeEngine";
-import { Check, Plus, X, Pencil } from "lucide-react";
+import { Check, Plus, X, Pencil, ChevronDown, ChevronUp } from "lucide-react";
 import Konfetti from "./Konfetti";
 
 type Filar = "fizyczne" | "techniczne" | "mentalne" | "inne";
@@ -35,6 +35,7 @@ type CelPosredni = {
   wykonany: boolean;
   data_wykonania: string | null;
   termin: string | null;
+  notatka: string | null;
 };
 type CelDzienny = {
   id: number;
@@ -64,6 +65,51 @@ function dzisiajISO(): string {
   return new Date().toISOString().split("T")[0];
 }
 
+const KLASA_NOTATKI =
+  "w-full rounded-md border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 resize-y min-h-[72px]";
+
+function PoleNotatki({
+  value,
+  onChangeAction,
+  maly,
+}: {
+  value: string;
+  onChangeAction: (v: string) => void;
+  maly?: boolean;
+}) {
+  return (
+    <textarea
+      value={value}
+      onChange={(e) => onChangeAction(e.target.value)}
+      placeholder="Notatka (opcjonalnie) – opis, kryteria sukcesu..."
+      rows={3}
+      className={`${KLASA_NOTATKI} ${maly ? "text-xs" : ""}`}
+    />
+  );
+}
+
+function NotatkaCelu({ tekst }: { tekst: string | null; maly?: boolean }) {
+  const [rozwinieta, setRozwinieta] = useState(false);
+  if (!tekst || tekst.trim() === "") return null;
+  return (
+    <div className="pl-6">
+      <button
+        type="button"
+        onClick={() => setRozwinieta((v) => !v)}
+        className="text-gray-500 hover:text-gray-800 text-xs flex items-center gap-1"
+      >
+        {rozwinieta ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+        {rozwinieta ? "Ukryj notatkę" : "Pokaż notatkę"}
+      </button>
+      {rozwinieta && (
+        <div className="mt-1 border-l-2 border-gray-300 pl-2.5 py-0.5 text-xs text-gray-600 whitespace-pre-line">
+          {tekst}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function czyPoTerminie(termin: string | null): boolean {
   if (!termin) return false;
   return termin < dzisiajISO();
@@ -86,14 +132,17 @@ export default function PiramidaRozwoju() {
   const [formularzDlugo, setFormularzDlugo] = useState(false);
   const [nowyDlugoTytul, setNowyDlugoTytul] = useState("");
   const [nowyDlugoTermin, setNowyDlugoTermin] = useState("");
+  const [nowyDlugoNotatka, setNowyDlugoNotatka] = useState("");
 
   const [otwartyFormularz, setOtwartyFormularz] = useState<string | null>(null);
   const [nowyTytul, setNowyTytul] = useState("");
   const [nowyTermin, setNowyTermin] = useState("");
+  const [nowaNotatka, setNowaNotatka] = useState("");
 
   const [edytowanyId, setEdytowanyId] = useState<number | null>(null);
   const [edytowanyTytul, setEdytowanyTytul] = useState("");
   const [edytowanyTermin, setEdytowanyTermin] = useState("");
+  const [edytowanaNotatka, setEdytowanaNotatka] = useState("");
   
   const [celeDzienne, setCeleDzienne] = useState<CelDzienny[]>([]);
   const [nowaAktywnoscTytul, setNowaAktywnoscTytul] = useState("");
@@ -115,7 +164,7 @@ export default function PiramidaRozwoju() {
       supabase.from("cele").select("*").maybeSingle(),
       supabase
         .from("cele_posrednie")
-        .select("id, tytul, kategoria, filar, wykonany, data_wykonania, termin"),
+        .select("id, tytul, kategoria, filar, wykonany, data_wykonania, termin, notatka"),
       supabase
         .from("cele_dzienne")
         .select("id, tytul, data, wykonany")
@@ -202,6 +251,7 @@ export default function PiramidaRozwoju() {
       kategoria: "dlugoterminowy",
       filar: null,
       termin: nowyDlugoTermin === "" ? null : nowyDlugoTermin,
+      ...(nowyDlugoNotatka.trim() !== "" ? { notatka: nowyDlugoNotatka.trim() } : {}),
     });
 
     if (error) {
@@ -212,6 +262,7 @@ export default function PiramidaRozwoju() {
 
     setNowyDlugoTytul("");
     setNowyDlugoTermin("");
+    setNowyDlugoNotatka("");
     setFormularzDlugo(false);
     pobierzWszystko();
   }
@@ -220,6 +271,7 @@ export default function PiramidaRozwoju() {
     setOtwartyFormularz(`${kategoria}-${filar}`);
     setNowyTytul("");
     setNowyTermin("");
+    setNowaNotatka("");
     setBlad("");
   }
 
@@ -227,6 +279,7 @@ export default function PiramidaRozwoju() {
     setOtwartyFormularz(null);
     setNowyTytul("");
     setNowyTermin("");
+    setNowaNotatka("");
   }
 
   async function dodajDoKomorki(kategoria: "sredni" | "krotki", filar: Filar) {
@@ -241,6 +294,7 @@ export default function PiramidaRozwoju() {
       kategoria,
       filar,
       termin: nowyTermin === "" ? null : nowyTermin,
+      ...(nowaNotatka.trim() !== "" ? { notatka: nowaNotatka.trim() } : {}),
     });
 
     if (error) {
@@ -358,12 +412,14 @@ export default function PiramidaRozwoju() {
     setEdytowanyId(cel.id);
     setEdytowanyTytul(cel.tytul);
     setEdytowanyTermin(cel.termin ?? "");
+    setEdytowanaNotatka(cel.notatka ?? "");
   }
 
   function anulujEdycje() {
     setEdytowanyId(null);
     setEdytowanyTytul("");
     setEdytowanyTermin("");
+    setEdytowanaNotatka("");
   }
 
   async function zapiszEdycje(id: number) {
@@ -374,10 +430,17 @@ export default function PiramidaRozwoju() {
     setBlad("");
 
     const noweTermin = edytowanyTermin === "" ? null : edytowanyTermin;
+    const staraNotatka = celePosrednie.find((c) => c.id === id)?.notatka ?? null;
+    const nowaNotatkaZapis = edytowanaNotatka.trim() === "" ? null : edytowanaNotatka.trim();
+    const notatkaZmieniona = nowaNotatkaZapis !== staraNotatka;
 
     const { error } = await supabase
       .from("cele_posrednie")
-      .update({ tytul: edytowanyTytul, termin: noweTermin })
+      .update({
+        tytul: edytowanyTytul,
+        termin: noweTermin,
+        ...(notatkaZmieniona ? { notatka: nowaNotatkaZapis } : {}),
+      })
       .eq("id", id);
 
     if (error) {
@@ -387,7 +450,7 @@ export default function PiramidaRozwoju() {
     }
 
     setCelePosrednie((poprzednie) =>
-      poprzednie.map((c) => (c.id === id ? { ...c, tytul: edytowanyTytul, termin: noweTermin } : c))
+      poprzednie.map((c) => (c.id === id ? { ...c, tytul: edytowanyTytul, termin: noweTermin, notatka: nowaNotatkaZapis } : c))
     );
     anulujEdycje();
   }
@@ -519,9 +582,13 @@ export default function PiramidaRozwoju() {
                 <button onClick={anulujEdycje} className="text-gray-400 hover:text-red-600">
                   <X size={16} />
                 </button>
+                <div className="w-full">
+                  <PoleNotatki value={edytowanaNotatka} onChangeAction={setEdytowanaNotatka} />
+                </div>
               </div>
             ) : (
-              <div key={cel.id} className="flex items-center gap-2 bg-gray-50 rounded-md px-2.5 py-1.5">
+              <div key={cel.id} className="flex flex-col gap-1 bg-gray-50 rounded-md px-2.5 py-1.5">
+               <div className="flex items-center gap-2">
                 <button
                   onClick={() => przelaczWykonanie(cel)}
                   className={`w-4 h-4 shrink-0 rounded border flex items-center justify-center ${
@@ -544,6 +611,8 @@ export default function PiramidaRozwoju() {
                 <button onClick={() => usunCel(cel.id)} className="text-gray-400 hover:text-red-600">
                   <X size={13} />
                 </button>
+               </div>
+               <NotatkaCelu tekst={cel.notatka} />
               </div>
             )
           )}
@@ -563,6 +632,9 @@ export default function PiramidaRozwoju() {
                 onChange={(e) => setNowyDlugoTermin(e.target.value)}
                 className="h-8 text-sm w-[150px]"
               />
+              <div className="w-full order-last">
+                <PoleNotatki value={nowyDlugoNotatka} onChangeAction={setNowyDlugoNotatka} />
+              </div>
               <Button size="sm" className="h-8" onClick={dodajDlugoterminowy}>
                 <Check size={14} />
               </Button>
@@ -573,6 +645,7 @@ export default function PiramidaRozwoju() {
                 onClick={() => {
                   setFormularzDlugo(false);
                   setNowyDlugoTermin("");
+                  setNowyDlugoNotatka("");
                 }}
               >
                 <X size={14} />
@@ -603,6 +676,10 @@ export default function PiramidaRozwoju() {
               setNowyTytul={setNowyTytul}
               nowyTermin={nowyTermin}
               setNowyTermin={setNowyTermin}
+              nowaNotatka={nowaNotatka}
+              setNowaNotatka={setNowaNotatka}
+              edytowanaNotatka={edytowanaNotatka}
+              setEdytowanaNotatka={setEdytowanaNotatka}
               onOtworz={() => otworzFormularz("sredni", filar)}
               onZamknij={zamknijFormularz}
               onDodaj={() => dodajDoKomorki("sredni", filar)}
@@ -635,6 +712,10 @@ export default function PiramidaRozwoju() {
               setNowyTytul={setNowyTytul}
               nowyTermin={nowyTermin}
               setNowyTermin={setNowyTermin}
+              nowaNotatka={nowaNotatka}
+              setNowaNotatka={setNowaNotatka}
+              edytowanaNotatka={edytowanaNotatka}
+              setEdytowanaNotatka={setEdytowanaNotatka}
               onOtworz={() => otworzFormularz("krotki", filar)}
               onZamknij={zamknijFormularz}
               onDodaj={() => dodajDoKomorki("krotki", filar)}
@@ -738,12 +819,15 @@ export default function PiramidaRozwoju() {
         ) : (
           <div className="flex flex-col gap-1.5">
             {celeZrealizowane.map((cel) => (
-              <div key={cel.id} className="flex items-center gap-2 text-sm">
-                <span>🏆</span>
-                <span className="flex-1">{cel.tytul}</span>
-                <span className="text-gray-400 text-xs">
-                  {cel.data_wykonania ? formatujDate(cel.data_wykonania) : "—"}
-                </span>
+              <div key={cel.id} className="flex flex-col gap-0.5">
+                <div className="flex items-center gap-2 text-sm">
+                  <span>🏆</span>
+                  <span className="flex-1">{cel.tytul}</span>
+                  <span className="text-gray-400 text-xs">
+                    {cel.data_wykonania ? formatujDate(cel.data_wykonania) : "—"}
+                  </span>
+                </div>
+                <NotatkaCelu tekst={cel.notatka} />
               </div>
             ))}
           </div>
@@ -763,6 +847,10 @@ type KomorkaFilaruProps = {
   setNowyTytul: (v: string) => void;
   nowyTermin: string;
   setNowyTermin: (v: string) => void;
+  nowaNotatka: string;
+  setNowaNotatka: (v: string) => void;
+  edytowanaNotatka: string;
+  setEdytowanaNotatka: (v: string) => void;
   onOtworz: () => void;
   onZamknij: () => void;
   onDodaj: () => void;
@@ -786,6 +874,10 @@ function KomorkaFilaru({
   setNowyTytul,
   nowyTermin,
   setNowyTermin,
+  nowaNotatka,
+  setNowaNotatka,
+  edytowanaNotatka,
+  setEdytowanaNotatka,
   onOtworz,
   onZamknij,
   onDodaj,
@@ -827,6 +919,7 @@ function KomorkaFilaru({
                 <X size={13} />
               </button>
             </div>
+            <PoleNotatki value={edytowanaNotatka} onChangeAction={setEdytowanaNotatka} maly />
           </div>
         ) : (
           <div key={cel.id} className="flex flex-col gap-0.5 bg-gray-50 rounded-md px-2 py-1.5">
@@ -854,6 +947,7 @@ function KomorkaFilaru({
                 do {formatujDate(cel.termin)}
               </span>
             )}
+            <NotatkaCelu tekst={cel.notatka} maly />
           </div>
         )
       )}
@@ -873,6 +967,7 @@ function KomorkaFilaru({
             onChange={(e) => setNowyTermin(e.target.value)}
             className="h-7 text-xs"
           />
+          <PoleNotatki value={nowaNotatka} onChangeAction={setNowaNotatka} maly />
           <div className="flex gap-1">
             <Button size="sm" className="h-7 flex-1 text-xs" onClick={onDodaj}>
               Dodaj

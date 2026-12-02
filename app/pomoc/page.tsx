@@ -212,6 +212,25 @@ const SEKCJE: Sekcja[] = [
     ],
   },
   {
+    id: "planner-fizjoterapia",
+    tytul: "Planner → Fizjoterapia",
+    wstep: "Urazy, dziennik bólu i plan rehabilitacji.",
+    punkty: [
+      {
+        nazwa: "Uraz",
+        opis: "Dodajesz uraz z nazwą, datą i notatkami. Przyciskiem oznaczasz go jako wyleczony (wraca do aktywnych przez „Wznów leczenie”). Wyleczone urazy są zwinięte.",
+      },
+      {
+        nazwa: "Dziennik bólu",
+        opis: "Suwakiem ustawiasz ból 0-10, datę i notatkę. Wykres pokazuje przebieg w czasie, a przy urazie widzisz ostatni zapisany poziom.",
+      },
+      {
+        nazwa: "Plan rehabilitacji",
+        opis: "Zestawy ćwiczeń przypięte do urazu, zbudowane tak samo jak w zakładce Zestawy (ćwiczenia, śledzone pola, linki, historia wpisów). Zestawy rehabilitacyjne nie mieszają się ze zwykłymi.",
+      },
+    ],
+  },
+  {
     id: "planner-zestawy",
     tytul: "Planner → Zestawy",
     wstep: "Własna biblioteka zestawów ćwiczeń ze śledzeniem postępu.",

@@ -253,7 +253,7 @@ const SEKCJE: Sekcja[] = [
       },
       {
         nazwa: "Ćwiczenie i „co śledzić”",
-        opis: "Do zestawu dodajesz ćwiczenia i dla każdego zaznaczasz pola do śledzenia: serie, powtórzenia, czas (s), dodatkowy ciężar (kg), krawędź (mm), notatka. Ćwiczenie może mieć własne linki.",
+        opis: "Do zestawu dodajesz ćwiczenia i dla każdego zaznaczasz pola do śledzenia: serie, powtórzenia, czas (s), dodatkowy ciężar (kg), krawędź (mm), notatka. Ćwiczenie może mieć własne linki oraz opis / notatkę (jak wykonywać, na co uważać), widoczną pod nazwą ćwiczenia.",
       },
       {
         nazwa: "Wpisy wykonania",

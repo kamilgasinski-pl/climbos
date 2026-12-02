@@ -111,6 +111,7 @@ export default function ZestawyCwiczen({ typ = "trening", urazId, osadzony = fal
   const [nowaNazwaCw, setNowaNazwaCw] = useState("");
   const [noweSledzone, setNoweSledzone] = useState<PoleSledzenia[]>([]);
   const [noweLinki, setNoweLinki] = useState<LinkZestawu[]>([]);
+  const [nowyOpisCw, setNowyOpisCw] = useState("");
   const [bladCw, setBladCw] = useState("");
 
   useEffect(() => {
@@ -194,6 +195,7 @@ export default function ZestawyCwiczen({ typ = "trening", urazId, osadzony = fal
     setNowaNazwaCw("");
     setNoweSledzone([]);
     setNoweLinki([]);
+    setNowyOpisCw("");
     setBladCw("");
   }
 
@@ -225,6 +227,8 @@ export default function ZestawyCwiczen({ typ = "trening", urazId, osadzony = fal
       kolejnosc,
       sledzone: noweSledzone,
       linki: przygotowane.linki,
+      // Pole opisu wysyłamy tylko, gdy jest wypełnione (starsza baza może go jeszcze nie mieć).
+      ...(nowyOpisCw.trim() !== "" ? { opis: nowyOpisCw.trim() } : {}),
     });
 
     if (error) {
@@ -366,6 +370,16 @@ export default function ZestawyCwiczen({ typ = "trening", urazId, osadzony = fal
                     />
                     <div className="text-gray-500 text-xs">Co śledzić:</div>
                     <WyborPol wybrane={noweSledzone} zmianaAction={setNoweSledzone} />
+                    <div className="text-gray-500 text-xs mt-1">
+                      Opis / notatka (opcjonalnie):
+                    </div>
+                    <textarea
+                      value={nowyOpisCw}
+                      onChange={(e) => setNowyOpisCw(e.target.value)}
+                      placeholder="Jak wykonywać, na co uważać, wskazówki..."
+                      rows={2}
+                      className="p-2 border border-gray-300 rounded-md resize-y text-sm max-w-xl"
+                    />
                     <div className="text-gray-500 text-xs mt-1">
                       Linki do ćwiczenia (opcjonalnie):
                     </div>

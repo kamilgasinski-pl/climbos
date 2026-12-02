@@ -31,6 +31,7 @@ export type Cwiczenie = {
   kolejnosc: number;
   sledzone: PoleSledzenia[];
   linki: LinkZestawu[];
+  opis?: string | null;
 };
 
 export type Zestaw = {

@@ -229,6 +229,10 @@ const SEKCJE: Sekcja[] = [
         opis: "Zestawy ćwiczeń przypięte do urazu, zbudowane tak samo jak w zakładce Zestawy (ćwiczenia, śledzone pola, linki, historia wpisów). Zestawy rehabilitacyjne nie mieszają się ze zwykłymi.",
       },
       {
+        nazwa: "Fizjoterapia w Realizacji",
+        opis: "Zadania fizjoterapii mają w tabeli zielone paski i ikonę serca. Po odhaczeniu otwiera się panel, w którym opcjonalnie zapisujesz wyniki ćwiczeń zestawu oraz poziom bólu (trafia do dziennika urazu). Panel otworzysz później linkiem „wyniki” pod odhaczonym polem.",
+      },
+      {
         nazwa: "Postęp rehabilitacji",
         opis: "Na dole zakładki Fizjoterapia wybierasz zestaw rehabilitacyjny i widzisz wykresy wyników jego ćwiczeń w czasie, tak jak w Postępie zestawów ćwiczeń. Zwykły wykres w Realizacji pokazuje już tylko zestawy treningowe.",
       },

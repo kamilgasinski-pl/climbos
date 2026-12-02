@@ -5,8 +5,10 @@ import { supabase } from "../supabaseclient";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { pobierzUstawienia } from "../engine/ustawieniaEngine";
-import { Check, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, X, ChevronLeft, ChevronRight, HeartPulse } from "lucide-react";
 import { useCzyTelefon } from "./useCzyTelefon";
+import { KOLOR_FIZJO, TLO_FIZJO } from "./fizjoStyl";
+import ZapisWynikowFizjo from "./ZapisWynikowFizjo";
 import {
   zapewnijTydzien,
   poniedzialekISO,
@@ -28,7 +30,9 @@ type Blok = {
   tytul: string;
   tydzien_start: string;
   linia_id: string;
+  zestaw_id: number | null;
   kategorie_treningowe: { nazwa: string; kolor: string } | null;
+  zestawy_cwiczen: { typ: "trening" | "fizjo" } | null;
 };
 
 type Wykonanie = {
@@ -44,6 +48,7 @@ type Wiersz = {
   tytul: string;
   godzinaStart: string;
   kolor: string;
+  fizjo: boolean;
 };
 
 // Ile dni minęło od zaplanowanego dnia bloku (0 = dziś, ujemne = jeszcze przed nami).
@@ -68,6 +73,10 @@ function pozostaleDni(blok: Blok, dniNaWykonanie: number): number | null {
   return zostalo > 0 ? zostalo : null;
 }
 
+function czyFizjo(blok: Blok): boolean {
+  return blok.zestawy_cwiczen?.typ === "fizjo";
+}
+
 function dniSlownie(n: number): string {
   return n === 1 ? "1 dzień" : `${n} dni`;
 }
@@ -84,6 +93,8 @@ export default function SledzenieRealizacji() {
   const czyTelefon = useCzyTelefon();
   // Tydzień wybrany w widoku telefonu (null = bieżący).
   const [wybranyTydzien, setWybranyTydzien] = useState<string | null>(null);
+  // Blok fizjoterapii, dla którego otwarty jest panel zapisu wyników.
+  const [panelFizjoBlokId, setPanelFizjoBlokId] = useState<number | null>(null);
 
   useEffect(() => {
     zaladuj();
@@ -104,7 +115,7 @@ export default function SledzenieRealizacji() {
       supabase
         .from("bloki_tygodniowe")
         .select(
-          "id, dzien_tygodnia, godzina_start, tytul, tydzien_start, linia_id, kategorie_treningowe(nazwa, kolor)"
+          "id, dzien_tygodnia, godzina_start, tytul, tydzien_start, linia_id, zestaw_id, kategorie_treningowe(nazwa, kolor), zestawy_cwiczen(typ)"
         )
         .not("tydzien_start", "is", null)
         .eq("pomijaj_w_realizacji", false),
@@ -154,6 +165,7 @@ export default function SledzenieRealizacji() {
         return;
       }
       setWykonania((poprzednie) => [...poprzednie, data as Wykonanie]);
+      if (czyFizjo(blok)) setPanelFizjoBlokId(blok.id);
     }
   }
 
@@ -213,7 +225,8 @@ export default function SledzenieRealizacji() {
       linia: b.linia_id,
       tytul: b.tytul,
       godzinaStart: b.godzina_start,
-      kolor: b.kategorie_treningowe?.kolor ?? "#9ca3af",
+      kolor: czyFizjo(b) ? KOLOR_FIZJO : b.kategorie_treningowe?.kolor ?? "#9ca3af",
+      fizjo: czyFizjo(b),
     });
   }
 
@@ -302,7 +315,11 @@ export default function SledzenieRealizacji() {
             const tloParzyste = dzienIndex % 2 === 0 ? "bg-white" : "bg-gray-50";
 
             return wierszeDnia.map((wiersz, i) => (
-              <tr key={wiersz.klucz} className={tloParzyste}>
+              <tr
+                key={wiersz.klucz}
+                className={tloParzyste}
+                style={wiersz.fizjo ? { backgroundImage: TLO_FIZJO } : undefined}
+              >
                 {i === 0 && (
                   <td
                     rowSpan={wierszeDnia.length}
@@ -312,10 +329,14 @@ export default function SledzenieRealizacji() {
                   </td>
                 )}
                 <td className={`p-2 ${i === 0 ? "border-t-2 border-gray-300" : "border-t border-gray-100"}`}>
-                  <span
-                    className="inline-block w-2 h-2 rounded-full mr-2"
-                    style={{ backgroundColor: wiersz.kolor }}
-                  />
+                  {wiersz.fizjo ? (
+                    <HeartPulse size={13} className="inline-block mr-2 -mt-0.5" style={{ color: KOLOR_FIZJO }} />
+                  ) : (
+                    <span
+                      className="inline-block w-2 h-2 rounded-full mr-2"
+                      style={{ backgroundColor: wiersz.kolor }}
+                    />
+                  )}
                   {wiersz.tytul}
                 </td>
                 {tygodnie.map((t) => {
@@ -330,6 +351,7 @@ export default function SledzenieRealizacji() {
                       className={`p-2 text-center ${i === 0 ? "border-t-2 border-gray-300" : "border-t border-gray-100"}`}
                     >
                       {blok ? (
+                        <>
                         <button
                           onClick={() => przelaczWykonanie(blok)}
                           title={
@@ -341,7 +363,9 @@ export default function SledzenieRealizacji() {
                           }
                           className={`w-6 h-6 rounded-md border flex items-center justify-center mx-auto transition-colors ${
                             wykonano
-                              ? "bg-green-600 border-green-600 text-white"
+                              ? wiersz.fizjo
+                                ? "bg-emerald-600 border-emerald-600 text-white"
+                                : "bg-green-600 border-green-600 text-white"
                               : przegapiony
                               ? "bg-red-50 border-red-300 text-red-500 hover:border-red-400"
                               : zostalo != null
@@ -357,6 +381,16 @@ export default function SledzenieRealizacji() {
                             <span className="text-xs font-semibold">{zostalo}</span>
                           ) : null}
                         </button>
+                        {wiersz.fizjo && wykonano && (
+                          <button
+                            type="button"
+                            onClick={() => setPanelFizjoBlokId(blok.id)}
+                            className="block mx-auto mt-0.5 text-[10px] text-emerald-700 underline"
+                          >
+                            wyniki
+                          </button>
+                        )}
+                        </>
                       ) : (
                         <div
                           className="w-6 h-6 flex items-center justify-center mx-auto text-gray-300"
@@ -373,6 +407,20 @@ export default function SledzenieRealizacji() {
           })}
         </tbody>
       </table>
+
+      {panelFizjoBlokId !== null &&
+        (() => {
+          const blokPanelu = bloki.find((b) => b.id === panelFizjoBlokId);
+          if (!blokPanelu || blokPanelu.zestaw_id === null) return null;
+          return (
+            <ZapisWynikowFizjo
+              key={blokPanelu.id}
+              zestawId={blokPanelu.zestaw_id}
+              tytul={blokPanelu.tytul}
+              zamknijAction={() => setPanelFizjoBlokId(null)}
+            />
+          );
+        })()}
 
       <p className="mt-3 text-xs text-gray-500">
         Zaległy blok ma {dniSlownie(dniNaWykonanie)} od zaplanowanego dnia — liczba w żółtym polu to

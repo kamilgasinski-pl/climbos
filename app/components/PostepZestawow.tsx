@@ -51,9 +51,13 @@ function formatujDate(iso: string): string {
 function WykresCwiczenia({
   cwiczenie,
   wpisy,
+  zakladka,
+  kolor,
 }: {
   cwiczenie: CwiczenieSkrot;
   wpisy: WykonanieCwiczenia[];
+  zakladka: string;
+  kolor: string;
 }) {
   const [wybrana, setWybrana] = useState<PoleSledzenia | null>(null);
 
@@ -77,7 +81,7 @@ function WykresCwiczenia({
 
       {wpisy.length === 0 ? (
         <p className="text-gray-400 text-sm mt-1">
-          Brak wpisów — dodaj pierwszy w zakładce „Zestawy".
+          Brak wpisów — dodaj pierwszy w zakładce „{zakladka}".
         </p>
       ) : metryki.length === 0 ? (
         <p className="text-gray-400 text-sm mt-1">
@@ -141,9 +145,9 @@ function WykresCwiczenia({
                   <Line
                     type="monotone"
                     dataKey="wartosc"
-                    stroke="#2563eb"
+                    stroke={kolor}
                     strokeWidth={2}
-                    dot={{ r: 4, fill: "#2563eb" }}
+                    dot={{ r: 4, fill: kolor }}
                     activeDot={{ r: 6 }}
                   />
                 </LineChart>
@@ -156,7 +160,12 @@ function WykresCwiczenia({
   );
 }
 
-export default function PostepZestawow() {
+export default function PostepZestawow({ typ = "trening" }: { typ?: "trening" | "fizjo" }) {
+  const fizjo = typ === "fizjo";
+  const zakladka = fizjo ? "Fizjoterapia" : "Zestawy";
+  const adresZakladki = fizjo ? "/planner?tab=fizjoterapia" : "/planner?tab=zestawy";
+  const kolor = fizjo ? "#059669" : "#2563eb";
+
   const [zestawy, setZestawy] = useState<ZestawSkrot[]>([]);
   const [wybranyId, setWybranyId] = useState("");
   const [wykonania, setWykonania] = useState<WykonanieCwiczenia[]>([]);
@@ -169,6 +178,7 @@ export default function PostepZestawow() {
       const { data, error } = await supabase
         .from("zestawy_cwiczen")
         .select("id, nazwa, cwiczenia_zestawu(id, nazwa, kolejnosc, sledzone)")
+        .eq("typ", typ)
         .order("created_at", { ascending: true })
         .order("kolejnosc", { referencedTable: "cwiczenia_zestawu", ascending: true });
 
@@ -186,7 +196,7 @@ export default function PostepZestawow() {
     }
 
     pobierzZestawy();
-  }, []);
+  }, [typ]);
 
   const zestaw = zestawy.find((z) => String(z.id) === wybranyId);
 
@@ -236,7 +246,7 @@ export default function PostepZestawow() {
     <Card className="p-4">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <div className="font-bold text-lg">Postęp zestawów ćwiczeń</div>
+          <div className="font-bold text-lg">{fizjo ? "Postęp rehabilitacji" : "Postęp zestawów ćwiczeń"}</div>
           <p className="text-gray-500 text-sm mt-0.5">
             Wybierz zestaw, żeby zobaczyć wykresy wyników jego ćwiczeń w czasie. Najedź na punkt,
             żeby zobaczyć wszystkie wartości z tego dnia.
@@ -263,8 +273,8 @@ export default function PostepZestawow() {
 
       {zestawy.length === 0 ? (
         <p className="text-gray-400 text-sm mt-4">
-          Nie masz jeszcze zestawów.{" "}
-          <Link href="/planner?tab=zestawy" className="text-blue-600 hover:underline">
+          Nie masz jeszcze zestawów{fizjo ? " rehabilitacyjnych" : ""}.{" "}
+          <Link href={adresZakladki} className="text-blue-600 hover:underline">
             Utwórz pierwszy →
           </Link>
         </p>
@@ -279,11 +289,13 @@ export default function PostepZestawow() {
               key={cwiczenie.id}
               cwiczenie={cwiczenie}
               wpisy={wykonania.filter((w) => w.cwiczenie_id === cwiczenie.id)}
+              zakladka={zakladka}
+              kolor={kolor}
             />
           ))}
           <div>
-            <Link href="/planner?tab=zestawy" className="text-blue-600 hover:underline text-sm">
-              Dodaj lub usuń wpis w zakładce Zestawy →
+            <Link href={adresZakladki} className="text-blue-600 hover:underline text-sm">
+              Dodaj lub usuń wpis w zakładce {zakladka} →
             </Link>
           </div>
         </div>

@@ -229,6 +229,10 @@ const SEKCJE: Sekcja[] = [
         opis: "Zestawy ćwiczeń przypięte do urazu, zbudowane tak samo jak w zakładce Zestawy (ćwiczenia, śledzone pola, linki, historia wpisów). Zestawy rehabilitacyjne nie mieszają się ze zwykłymi.",
       },
       {
+        nazwa: "Postęp rehabilitacji",
+        opis: "Na dole zakładki Fizjoterapia wybierasz zestaw rehabilitacyjny i widzisz wykresy wyników jego ćwiczeń w czasie, tak jak w Postępie zestawów ćwiczeń. Zwykły wykres w Realizacji pokazuje już tylko zestawy treningowe.",
+      },
+      {
         nazwa: "Fizjoterapia w Harmonogramie",
         opis: "Przy dodawaniu bloku wybierasz zestaw w zielonej sekcji „Fizjoterapia”. Taki blok jest w siatce zielony, w ukośne paski i z ikoną serca, tak samo na Home. Możesz go od razu powtórzyć na wybrane dni tygodnia i na 2, 4 lub 8 kolejnych tygodni.",
       },

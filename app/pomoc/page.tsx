@@ -73,7 +73,7 @@ const SEKCJE: Sekcja[] = [
       },
       {
         nazwa: "Cele sesji",
-        opis: "Własne cele na tę sesję (np. „3x lot”). Odhaczaj je w trakcie sesji.",
+        opis: "Własne cele na tę sesję (np. „3x lot”) albo cel wybrany z listy zdefiniowanych w Planner → Cele (krótko-, średnio- i długoterminowy). Przy takim celu widać kategorię, filar i notatkę, więc łatwo przełożyć definicję na ćwiczenia. Odhaczenie oznacza tylko pracę nad celem w tej sesji – nie zamyka celu w Planerze.",
       },
       {
         nazwa: "Drogi",

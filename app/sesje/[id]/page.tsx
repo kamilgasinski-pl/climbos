@@ -15,7 +15,7 @@ import { supabase } from "../../supabaseclient";
 import { minutyNaHHMM, hhmmNaMinuty } from "../../engine/czasEngine";
 import WyborTypuSesji, { TypSesji } from "../../components/WyborTypuSesji";
 import Link from "next/link";
-import { Loader2, Pencil, X, Check } from "lucide-react";
+import { Loader2, Pencil, X, Check, ChevronDown, ChevronUp } from "lucide-react";
 import { konwertujOcene, SKALA_KURTYKI, najtrudniejszaOcena, STOPNIE_UKONCZENIA, StopienUkonczenia, czyUkonczonaWCalosci, liczySieDoProgresji } from "../../engine/gradeEngine";
 
 type Sesja = {
@@ -62,7 +62,30 @@ type CelSesji = {
   id: number;
   tytul: string;
   wykonano: boolean;
+  cel_id: number | null;
 };
+
+type CelDefinicja = {
+  id: number;
+  tytul: string;
+  kategoria: "dlugoterminowy" | "sredni" | "krotki";
+  filar: string | null;
+  notatka: string | null;
+  wykonany: boolean;
+};
+
+const NAZWY_KATEGORII_CELU: Record<CelDefinicja["kategoria"], string> = {
+  krotki: "Krótkoterminowy",
+  sredni: "Średnioterminowy",
+  dlugoterminowy: "Długoterminowy",
+};
+const NAZWY_FILAROW_CELU: Record<string, string> = {
+  fizyczne: "Fizyczne",
+  techniczne: "Techniczne",
+  mentalne: "Mentalne",
+  inne: "Inne",
+};
+const KOLEJNOSC_KATEGORII: CelDefinicja["kategoria"][] = ["krotki", "sredni", "dlugoterminowy"];
 
 const OPCJE_RPE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -141,10 +164,13 @@ export default function SzczegolySesji() {
   const [nowyCelTytul, setNowyCelTytul] = useState("");
   const [bladCelu, setBladCelu] = useState("");
   const [zapisywanieCelu, setZapisywanieCelu] = useState(false);
+  const [celeDefinicje, setCeleDefinicje] = useState<CelDefinicja[]>([]);
+  const [wybranyCelId, setWybranyCelId] = useState("");
+  const [ukryteNotatkiCelow, setUkryteNotatkiCelow] = useState<number[]>([]);
 
   useEffect(() => {
     async function pobierzWszystko() {
-      await Promise.all([pobierzSesje(), pobierzPrzejscia(), pobierzCeleSesji(), pobierzProjekty()]);
+      await Promise.all([pobierzSesje(), pobierzPrzejscia(), pobierzCeleSesji(), pobierzProjekty(), pobierzCeleDefinicje()]);
       setLadowanie(false);
     }
     pobierzWszystko();
@@ -200,6 +226,17 @@ export default function SzczegolySesji() {
       return;
     }
     setProjekty(data as ProjektDoWyboru[]);
+  }
+
+  async function pobierzCeleDefinicje() {
+    const { data, error } = await supabase
+      .from("cele_posrednie")
+      .select("id, tytul, kategoria, filar, notatka, wykonany");
+    if (error) {
+      console.error("Błąd pobierania celów:", error);
+      return;
+    }
+    setCeleDefinicje(data as unknown as CelDefinicja[]);
   }
 
   async function pobierzCeleSesji() {
@@ -499,6 +536,38 @@ export default function SzczegolySesji() {
 
     anulujEdycjePrzejscia();
     pobierzPrzejscia();
+  }
+
+  async function dodajZdefiniowanyCel() {
+    const cel = celeDefinicje.find((c) => String(c.id) === wybranyCelId);
+    if (!cel) {
+      setBladCelu("Wybierz cel z listy.");
+      return;
+    }
+    if (celeSesji.some((c) => c.cel_id === cel.id)) {
+      setBladCelu("Ten cel jest już dodany do sesji.");
+      return;
+    }
+    setBladCelu("");
+    setZapisywanieCelu(true);
+
+    const { error } = await supabase.from("cele_sesji").insert({
+      sesja_id: sesjaId,
+      tytul: cel.tytul,
+      kompetencje: [],
+      cel_id: cel.id,
+    });
+
+    setZapisywanieCelu(false);
+
+    if (error) {
+      console.error("Błąd dodawania celu do sesji:", error);
+      setBladCelu("Nie udało się dodać celu. Spróbuj ponownie.");
+      return;
+    }
+
+    setWybranyCelId("");
+    pobierzCeleSesji();
   }
 
   async function dodajCelSesji() {
@@ -852,8 +921,9 @@ export default function SzczegolySesji() {
             {celeSesji.map((cel) => (
               <li
                 key={cel.id}
-                className="flex items-center gap-3 rounded-md px-3 py-2 bg-gray-50"
+                className="flex flex-col gap-1.5 rounded-md px-3 py-2 bg-gray-50"
               >
+               <div className="flex items-center gap-3">
                 <button
                   onClick={() => przelaczWykonanieCelu(cel)}
                   className={`w-5 h-5 shrink-0 rounded-md border flex items-center justify-center transition-colors ${
@@ -878,9 +948,75 @@ export default function SzczegolySesji() {
                 >
                   <X size={16} />
                 </button>
+               </div>
+               {(() => {
+                const def = cel.cel_id ? celeDefinicje.find((c) => c.id === cel.cel_id) : undefined;
+                if (!def) return null;
+                const notatkaUkryta = ukryteNotatkiCelow.includes(cel.id);
+                return (
+                  <div className="pl-8 flex flex-col gap-1">
+                    <span className="text-xs text-gray-500">
+                      {NAZWY_KATEGORII_CELU[def.kategoria]}
+                      {def.filar ? ` · ${NAZWY_FILAROW_CELU[def.filar] ?? def.filar}` : ""}
+                    </span>
+                    {def.notatka && def.notatka.trim() !== "" && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setUkryteNotatkiCelow((u) =>
+                              u.includes(cel.id) ? u.filter((x) => x !== cel.id) : [...u, cel.id]
+                            )
+                          }
+                          className="text-gray-500 hover:text-gray-800 text-xs flex items-center gap-1 w-fit"
+                        >
+                          {notatkaUkryta ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
+                          {notatkaUkryta ? "Pokaż notatkę" : "Ukryj notatkę"}
+                        </button>
+                        {!notatkaUkryta && (
+                          <div className="border-l-2 border-gray-300 pl-2.5 py-0.5 text-sm text-gray-600 whitespace-pre-line">
+                            {def.notatka}
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                );
+               })()}
               </li>
             ))}
           </ul>
+        )}
+
+        {celeDefinicje.some((c) => !c.wykonany) && (
+          <div className="mb-4">
+            <div className="text-sm text-gray-500 mb-1.5">Pracuj nad zdefiniowanym celem (Planner → Cele)</div>
+            <div className="flex gap-2 flex-wrap items-center">
+              <Select value={wybranyCelId} onValueChange={(v) => setWybranyCelId(v ?? "")}>
+                <SelectTrigger className="w-full sm:w-[360px]">
+                  <SelectValue placeholder="Wybierz cel..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {KOLEJNOSC_KATEGORII.flatMap((kat) =>
+                    celeDefinicje
+                      .filter((c) => !c.wykonany && c.kategoria === kat)
+                      .map((c) => (
+                        <SelectItem key={c.id} value={String(c.id)}>
+                          {kat === "krotki" ? "Krótko" : kat === "sredni" ? "Średnio" : "Długo"}
+                          {c.filar ? ` · ${NAZWY_FILAROW_CELU[c.filar] ?? c.filar}` : ""} · {c.tytul}
+                        </SelectItem>
+                      ))
+                  )}
+                </SelectContent>
+              </Select>
+              <Button onClick={dodajZdefiniowanyCel} disabled={zapisywanieCelu || wybranyCelId === ""}>
+                + Dodaj wybrany cel
+              </Button>
+            </div>
+            <p className="text-xs text-gray-400 mt-1.5">
+              Odhaczenie takiego celu w sesji oznacza tylko, że pracowałeś nad nim – sam cel w Planner → Cele nie zostanie zrealizowany.
+            </p>
+          </div>
         )}
 
         <div className="flex gap-2 flex-wrap items-center">

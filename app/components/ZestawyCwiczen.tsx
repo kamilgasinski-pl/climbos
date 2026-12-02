@@ -21,7 +21,9 @@ function FormularzZestawu({
   etykietaZapisu,
   zapiszAction,
   anulujAction,
+  typ = "trening",
 }: {
+  typ?: "trening" | "fizjo";
   poczatkowe: DaneZestawu;
   etykietaZapisu: string;
   zapiszAction: (dane: DaneZestawu) => Promise<string | null>;
@@ -61,7 +63,7 @@ function FormularzZestawu({
       <Input
         value={nazwa}
         onChange={(e) => setNazwa(e.target.value)}
-        placeholder="Nazwa zestawu (np. Trening palców)"
+        placeholder={typ === "fizjo" ? "Nazwa zestawu (np. Mobilizacja palca)" : "Nazwa zestawu (np. Trening palców)"}
         className="max-w-sm"
         autoFocus
       />
@@ -89,7 +91,15 @@ function FormularzZestawu({
   );
 }
 
-export default function ZestawyCwiczen() {
+type Props = {
+  /** "trening" = zwykłe Zestawy, "fizjo" = zestawy rehabilitacyjne przypięte do urazu. */
+  typ?: "trening" | "fizjo";
+  urazId?: number;
+  /** Wersja wbudowana w kartę urazu (mniejszy nagłówek). */
+  osadzony?: boolean;
+};
+
+export default function ZestawyCwiczen({ typ = "trening", urazId, osadzony = false }: Props) {
   const [zestawy, setZestawy] = useState<Zestaw[]>([]);
   const [ladowanie, setLadowanie] = useState(true);
   const [blad, setBlad] = useState("");
@@ -105,12 +115,17 @@ export default function ZestawyCwiczen() {
 
   useEffect(() => {
     pobierz();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typ, urazId]);
 
   async function pobierz() {
-    const { data, error } = await supabase
+    let zapytanie = supabase
       .from("zestawy_cwiczen")
       .select("*, cwiczenia_zestawu(*)")
+      .eq("typ", typ);
+    if (urazId !== undefined) zapytanie = zapytanie.eq("uraz_id", urazId);
+
+    const { data, error } = await zapytanie
       .order("created_at", { ascending: false })
       .order("kolejnosc", { referencedTable: "cwiczenia_zestawu", ascending: true });
 
@@ -129,6 +144,8 @@ export default function ZestawyCwiczen() {
       nazwa: dane.nazwa,
       opis: dane.opis === "" ? null : dane.opis,
       linki: dane.linki,
+      typ,
+      uraz_id: urazId ?? null,
     });
     if (error) {
       console.error("Błąd tworzenia zestawu:", error);
@@ -238,13 +255,19 @@ export default function ZestawyCwiczen() {
   if (ladowanie) return <p className="text-gray-500 py-5">Ładowanie...</p>;
 
   return (
-    <div className="flex flex-col gap-4 mt-5">
+    <div className={`flex flex-col gap-4 ${osadzony ? "" : "mt-5"}`}>
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold">Zestawy ćwiczeń</h2>
-          <p className="text-gray-500 text-sm mt-0.5">
-            Własne zestawy z linkami i śledzeniem postępu w każdym ćwiczeniu.
-          </p>
+          {osadzony ? (
+            <h3 className="font-bold">Plan rehabilitacji</h3>
+          ) : (
+            <>
+              <h2 className="text-xl font-bold">Zestawy ćwiczeń</h2>
+              <p className="text-gray-500 text-sm mt-0.5">
+                Własne zestawy z linkami i śledzeniem postępu w każdym ćwiczeniu.
+              </p>
+            </>
+          )}
         </div>
         {!nowyZestaw && (
           <Button size="sm" onClick={() => setNowyZestaw(true)}>
@@ -258,6 +281,7 @@ export default function ZestawyCwiczen() {
       {nowyZestaw && (
         <Card className="p-4">
           <FormularzZestawu
+            typ={typ}
             poczatkowe={{ nazwa: "", opis: "", linki: [] }}
             etykietaZapisu="Utwórz zestaw"
             zapiszAction={utworzZestaw}
@@ -268,7 +292,9 @@ export default function ZestawyCwiczen() {
 
       {zestawy.length === 0 && !nowyZestaw && (
         <p className="text-gray-400 text-sm">
-          Brak zestawów — utwórz pierwszy, np. „Trening palców” z chwytotablicą.
+          {typ === "fizjo"
+            ? "Brak zestawów — utwórz pierwszy, np. „Mobilizacja palca” albo „Wzmacnianie barku”."
+            : "Brak zestawów — utwórz pierwszy, np. „Trening palców” z chwytotablicą."}
         </p>
       )}
 
@@ -276,6 +302,7 @@ export default function ZestawyCwiczen() {
         <Card key={zestaw.id} className="p-4">
           {edytowanyId === zestaw.id ? (
             <FormularzZestawu
+              typ={typ}
               poczatkowe={{
                 nazwa: zestaw.nazwa,
                 opis: zestaw.opis ?? "",

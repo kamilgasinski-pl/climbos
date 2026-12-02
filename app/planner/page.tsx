@@ -7,11 +7,13 @@ import PiramidaCelow from "../components/PiramidaCelow";
 import { useSearchParams } from "next/navigation";
 import Projekty from "../components/Projekty";
 import ZestawyCwiczen from "../components/ZestawyCwiczen";
+import Fizjoterapia from "../components/Fizjoterapia";
+import { HeartPulse } from "lucide-react";
 import PostepZestawow from "../components/PostepZestawow";
 import { pobierzUstawienia } from "../engine/ustawieniaEngine";
 
 
-type Zakladka = "harmonogram" | "realizacja" | "cele" | "projekty" | "zestawy";
+type Zakladka = "harmonogram" | "realizacja" | "cele" | "projekty" | "zestawy" | "fizjoterapia";
 
 function poprawnaZakladka(wartosc: string | null): Zakladka {
   if (
@@ -19,7 +21,8 @@ function poprawnaZakladka(wartosc: string | null): Zakladka {
     wartosc === "realizacja" ||
     wartosc === "cele" ||
     wartosc === "projekty" ||
-    wartosc === "zestawy"
+    wartosc === "zestawy" ||
+    wartosc === "fizjoterapia"
   ) {
     return wartosc;
   }
@@ -43,7 +46,7 @@ export default function Planner() {
   return (
     <main className="p-4 md:p-10 font-sans">
       <h1 className="text-3xl font-bold">Planner</h1>
-      <p className="text-gray-500">Plan treningowy, realizacja, cele, projekty i zestawy</p>
+      <p className="text-gray-500">Plan treningowy, realizacja, cele, projekty, zestawy i fizjoterapia</p>
 
       <div className="flex gap-2 mt-5 flex-wrap">
         <Button
@@ -76,6 +79,14 @@ export default function Planner() {
         >
           Zestawy
         </Button>
+        <Button
+          variant={aktywnaZakladka === "fizjoterapia" ? "default" : "outline"}
+          className={aktywnaZakladka === "fizjoterapia" ? "bg-emerald-600 hover:bg-emerald-700 text-white" : "border-emerald-600 text-emerald-700 hover:bg-emerald-50"}
+          onClick={() => setAktywnaZakladka("fizjoterapia")}
+        >
+          <HeartPulse size={15} className="mr-1.5" />
+          Fizjoterapia
+        </Button>
       </div>
 
       {aktywnaZakladka === "harmonogram" ? (
@@ -95,6 +106,8 @@ export default function Planner() {
         <div className="mt-5">
           <Projekty />
         </div>
+      ) : aktywnaZakladka === "fizjoterapia" ? (
+        <Fizjoterapia />
       ) : (
         <ZestawyCwiczen />
       )}

@@ -160,6 +160,7 @@ export default function CwiczenieKarta({ cwiczenie, zmianaAction, usunAction, ty
   const [nazwaEdycji, setNazwaEdycji] = useState(cwiczenie.nazwa);
   const [sledzoneEdycji, setSledzoneEdycji] = useState<PoleSledzenia[]>(cwiczenie.sledzone);
   const [linkiEdycji, setLinkiEdycji] = useState<LinkZestawu[]>(cwiczenie.linki ?? []);
+  const [opisEdycji, setOpisEdycji] = useState(cwiczenie.opis ?? "");
   const [bladEdycji, setBladEdycji] = useState("");
 
   useEffect(() => {
@@ -286,6 +287,7 @@ export default function CwiczenieKarta({ cwiczenie, zmianaAction, usunAction, ty
     setNazwaEdycji(cwiczenie.nazwa);
     setSledzoneEdycji(cwiczenie.sledzone);
     setLinkiEdycji(cwiczenie.linki ?? []);
+    setOpisEdycji(cwiczenie.opis ?? "");
     setBladEdycji("");
     setEdycja(true);
   }
@@ -313,6 +315,10 @@ export default function CwiczenieKarta({ cwiczenie, zmianaAction, usunAction, ty
         nazwa: nazwaEdycji.trim(),
         sledzone: sledzoneEdycji,
         linki: przygotowane.linki,
+        // Bez zmiany opisu nie wysyłamy kolumny (działa też przed dodaniem jej w bazie).
+        ...((cwiczenie.opis ?? "") !== opisEdycji.trim()
+          ? { opis: opisEdycji.trim() === "" ? null : opisEdycji.trim() }
+          : {}),
       })
       .eq("id", cwiczenie.id);
 
@@ -341,6 +347,14 @@ export default function CwiczenieKarta({ cwiczenie, zmianaAction, usunAction, ty
         />
         <div className="text-gray-500 text-xs">Co śledzić:</div>
         <WyborPol wybrane={sledzoneEdycji} zmianaAction={setSledzoneEdycji} />
+        <div className="text-gray-500 text-xs mt-1">Opis / notatka do ćwiczenia (opcjonalnie):</div>
+        <textarea
+          value={opisEdycji}
+          onChange={(e) => setOpisEdycji(e.target.value)}
+          placeholder="Jak wykonywać, na co uważać, wskazówki od fizjoterapeuty..."
+          rows={3}
+          className="p-2 border border-gray-300 rounded-md resize-y text-sm bg-white"
+        />
         <div className="text-gray-500 text-xs mt-1">Linki do ćwiczenia (YouTube, artykuły...):</div>
         <EdytorLinkow linki={linkiEdycji} zmianaAction={setLinkiEdycji} />
         {bladEdycji && <p className="text-red-600 text-xs">{bladEdycji}</p>}
@@ -392,6 +406,12 @@ export default function CwiczenieKarta({ cwiczenie, zmianaAction, usunAction, ty
           </div>
         )}
       </div>
+
+      {cwiczenie.opis && (
+        <p className="text-gray-600 text-sm whitespace-pre-line border-l-2 border-gray-200 pl-2">
+          {cwiczenie.opis}
+        </p>
+      )}
 
       <ListaLinkow linki={cwiczenie.linki ?? []} maly />
 

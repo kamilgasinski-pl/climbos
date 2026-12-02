@@ -16,6 +16,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import ZestawyCwiczen from "./ZestawyCwiczen";
+import PostepZestawow from "./PostepZestawow";
 import { dzisiajLokalnie } from "../engine/cwiczeniaEngine";
 
 type StatusUrazu = "aktywny" | "wyleczony";
@@ -509,6 +510,8 @@ export default function Fizjoterapia() {
           </Card>
         );
       })}
+
+      {urazy.length > 0 && <PostepZestawow typ="fizjo" />}
     </div>
   );
 }

@@ -315,7 +315,10 @@ export default function CwiczenieKarta({ cwiczenie, zmianaAction, usunAction, ty
         nazwa: nazwaEdycji.trim(),
         sledzone: sledzoneEdycji,
         linki: przygotowane.linki,
-        opis: opisEdycji.trim() === "" ? null : opisEdycji.trim(),
+        // Bez zmiany opisu nie wysyłamy kolumny (działa też przed dodaniem jej w bazie).
+        ...((cwiczenie.opis ?? "") !== opisEdycji.trim()
+          ? { opis: opisEdycji.trim() === "" ? null : opisEdycji.trim() }
+          : {}),
       })
       .eq("id", cwiczenie.id);
 

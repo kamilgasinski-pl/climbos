@@ -238,7 +238,7 @@ const SEKCJE: Sekcja[] = [
       },
       {
         nazwa: "Fizjoterapia w Harmonogramie",
-        opis: "Przy dodawaniu bloku wybierasz zestaw w zielonej sekcji „Fizjoterapia”. Taki blok jest w siatce zielony, w ukośne paski i z ikoną serca, tak samo na Home. Możesz go od razu powtórzyć na wybrane dni tygodnia i na 2, 4 lub 8 kolejnych tygodni.",
+        opis: "Przy dodawaniu bloku wybierasz zestaw w zielonej sekcji „Fizjoterapia”. Taki blok jest w siatce zielony (z jasnym zielonym tłem) i z ikoną serca, tak samo na Home. Możesz go od razu powtórzyć na wybrane dni tygodnia i na 2, 4 lub 8 kolejnych tygodni.",
       },
     ],
   },

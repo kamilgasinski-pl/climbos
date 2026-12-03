@@ -222,7 +222,7 @@ const SEKCJE: Sekcja[] = [
       },
       {
         nazwa: "Dziennik bólu",
-        opis: "Suwakiem ustawiasz ból 0-10, datę i notatkę. Wykres pokazuje przebieg w czasie, a przy urazie widzisz ostatni zapisany poziom.",
+        opis: "Suwakiem ustawiasz ból 0-10, datę i notatkę. Ołówek przy wpisie pozwala zmienić poziom, datę i notatkę. Wykres pokazuje przebieg w czasie, a przy urazie widzisz ostatni zapisany poziom.",
       },
       {
         nazwa: "Plan rehabilitacji",

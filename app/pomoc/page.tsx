@@ -230,7 +230,7 @@ const SEKCJE: Sekcja[] = [
       },
       {
         nazwa: "Fizjoterapia w Realizacji",
-        opis: "Zadania fizjoterapii mają w tabeli zielone paski i ikonę serca. W Realizacji wystarczy je odhaczyć. Wyniki ćwiczeń i poziom bólu zapisujesz w zakładce Fizjoterapia.",
+        opis: "Zadania fizjoterapii mają w tabeli delikatne zielone tło i ikonę serca. W Realizacji wystarczy je odhaczyć. Wyniki ćwiczeń i poziom bólu zapisujesz w zakładce Fizjoterapia.",
       },
       {
         nazwa: "Postęp rehabilitacji",

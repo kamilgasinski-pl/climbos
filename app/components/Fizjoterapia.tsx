@@ -10,7 +10,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { HeartPulse, Pencil, Trash2, ChevronDown, ChevronUp } from "lucide-react";
+import { HeartPulse, Pencil, Trash2, ChevronDown, ChevronUp, Check, X } from "lucide-react";
 import { supabase } from "../supabaseclient";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -136,6 +136,10 @@ function DziennikBolu({
   const [notatka, setNotatka] = useState("");
   const [blad, setBlad] = useState("");
   const [zapisywanie, setZapisywanie] = useState(false);
+  const [edytowanyWpisId, setEdytowanyWpisId] = useState<number | null>(null);
+  const [edPoziom, setEdPoziom] = useState(0);
+  const [edData, setEdData] = useState("");
+  const [edNotatka, setEdNotatka] = useState("");
 
   const chronologicznie = [...wpisy].sort((a, b) => a.data.localeCompare(b.data) || a.id - b.id);
   const ostatnie = [...chronologicznie].reverse().slice(0, 5);
@@ -156,6 +160,37 @@ function DziennikBolu({
       return;
     }
     setNotatka("");
+    zmianaAction();
+  }
+
+  function rozpocznijEdycje(w: WpisBolu) {
+    setEdytowanyWpisId(w.id);
+    setEdPoziom(w.poziom);
+    setEdData(w.data);
+    setEdNotatka(w.notatka ?? "");
+    setBlad("");
+  }
+
+  async function zapiszEdycje(id: number) {
+    if (edData === "") {
+      setBlad("Podaj datę wpisu.");
+      return;
+    }
+    setBlad("");
+    const { error } = await supabase
+      .from("bol_urazu")
+      .update({
+        data: edData,
+        poziom: edPoziom,
+        notatka: edNotatka.trim() === "" ? null : edNotatka.trim(),
+      })
+      .eq("id", id);
+    if (error) {
+      console.error("Błąd edycji wpisu bólu:", error);
+      setBlad("Nie udało się zapisać zmian.");
+      return;
+    }
+    setEdytowanyWpisId(null);
     zmianaAction();
   }
 
@@ -243,22 +278,80 @@ function DziennikBolu({
 
       {ostatnie.length > 0 && (
         <ul className="mt-2 flex flex-col gap-1">
-          {ostatnie.map((w) => (
-            <li key={w.id} className="flex items-center gap-2 text-sm">
-              <span className="text-gray-500 w-14 shrink-0">{formatujDate(w.data)}</span>
-              <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${klasaBolu(w.poziom)}`}>
-                {w.poziom}/10
-              </span>
-              {w.notatka && <span className="text-gray-600 truncate">{w.notatka}</span>}
-              <button
-                onClick={() => usun(w.id)}
-                className="ml-auto text-gray-300 hover:text-red-600"
-                aria-label="Usuń wpis bólu"
+          {ostatnie.map((w) =>
+            edytowanyWpisId === w.id ? (
+              <li
+                key={w.id}
+                className="rounded-md border border-emerald-200 bg-emerald-50/50 p-2 flex flex-col gap-2"
               >
-                <Trash2 size={13} />
-              </button>
-            </li>
-          ))}
+                <div className="flex items-center gap-3 flex-wrap">
+                  <input
+                    type="range"
+                    min={0}
+                    max={10}
+                    step={1}
+                    value={edPoziom}
+                    onChange={(e) => setEdPoziom(Number(e.target.value))}
+                    className="w-40 accent-emerald-600"
+                    aria-label="Poziom bólu 0-10"
+                  />
+                  <span className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${klasaBolu(edPoziom)}`}>
+                    {edPoziom}/10
+                  </span>
+                  <Input
+                    type="date"
+                    value={edData}
+                    onChange={(e) => setEdData(e.target.value)}
+                    className="max-w-[160px] h-8 text-sm"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <Input
+                    value={edNotatka}
+                    onChange={(e) => setEdNotatka(e.target.value)}
+                    placeholder="Notatka"
+                    className="h-8 text-sm max-w-md"
+                  />
+                  <button
+                    onClick={() => zapiszEdycje(w.id)}
+                    className="text-green-600 hover:text-green-800"
+                    aria-label="Zapisz zmiany"
+                  >
+                    <Check size={16} />
+                  </button>
+                  <button
+                    onClick={() => setEdytowanyWpisId(null)}
+                    className="text-gray-400 hover:text-red-600"
+                    aria-label="Anuluj edycję"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              </li>
+            ) : (
+              <li key={w.id} className="flex items-start gap-2 text-sm">
+                <span className="text-gray-500 w-14 shrink-0">{formatujDate(w.data)}</span>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold shrink-0 ${klasaBolu(w.poziom)}`}>
+                  {w.poziom}/10
+                </span>
+                {w.notatka && <span className="text-gray-600 min-w-0 break-words">{w.notatka}</span>}
+                <button
+                  onClick={() => rozpocznijEdycje(w)}
+                  className="ml-auto text-gray-300 hover:text-blue-600 shrink-0"
+                  aria-label="Edytuj wpis bólu"
+                >
+                  <Pencil size={13} />
+                </button>
+                <button
+                  onClick={() => usun(w.id)}
+                  className="text-gray-300 hover:text-red-600 shrink-0"
+                  aria-label="Usuń wpis bólu"
+                >
+                  <Trash2 size={13} />
+                </button>
+              </li>
+            )
+          )}
         </ul>
       )}
     </div>

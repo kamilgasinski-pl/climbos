@@ -230,7 +230,7 @@ const SEKCJE: Sekcja[] = [
       },
       {
         nazwa: "Fizjoterapia w Realizacji",
-        opis: "Zadania fizjoterapii mają w tabeli zielone paski i ikonę serca. Po odhaczeniu otwiera się panel, w którym opcjonalnie zapisujesz wyniki ćwiczeń zestawu oraz poziom bólu (trafia do dziennika urazu). Panel otworzysz później linkiem „wyniki” pod odhaczonym polem.",
+        opis: "Zadania fizjoterapii mają w tabeli zielone paski i ikonę serca. W Realizacji wystarczy je odhaczyć. Wyniki ćwiczeń i poziom bólu zapisujesz w zakładce Fizjoterapia.",
       },
       {
         nazwa: "Postęp rehabilitacji",

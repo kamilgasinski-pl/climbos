@@ -8,7 +8,6 @@ import { pobierzUstawienia } from "../engine/ustawieniaEngine";
 import { Check, X, ChevronLeft, ChevronRight, HeartPulse } from "lucide-react";
 import { useCzyTelefon } from "./useCzyTelefon";
 import { KOLOR_FIZJO, TLO_FIZJO } from "./fizjoStyl";
-import ZapisWynikowFizjo from "./ZapisWynikowFizjo";
 import {
   zapewnijTydzien,
   poniedzialekISO,
@@ -94,7 +93,6 @@ export default function SledzenieRealizacji() {
   // Tydzień wybrany w widoku telefonu (null = bieżący).
   const [wybranyTydzien, setWybranyTydzien] = useState<string | null>(null);
   // Blok fizjoterapii, dla którego otwarty jest panel zapisu wyników.
-  const [panelFizjoBlokId, setPanelFizjoBlokId] = useState<number | null>(null);
 
   useEffect(() => {
     zaladuj();
@@ -165,7 +163,6 @@ export default function SledzenieRealizacji() {
         return;
       }
       setWykonania((poprzednie) => [...poprzednie, data as Wykonanie]);
-      if (czyFizjo(blok)) setPanelFizjoBlokId(blok.id);
     }
   }
 
@@ -381,15 +378,6 @@ export default function SledzenieRealizacji() {
                             <span className="text-xs font-semibold">{zostalo}</span>
                           ) : null}
                         </button>
-                        {wiersz.fizjo && wykonano && (
-                          <button
-                            type="button"
-                            onClick={() => setPanelFizjoBlokId(blok.id)}
-                            className="block mx-auto mt-0.5 text-[10px] text-emerald-700 underline"
-                          >
-                            wyniki
-                          </button>
-                        )}
                         </>
                       ) : (
                         <div
@@ -407,20 +395,6 @@ export default function SledzenieRealizacji() {
           })}
         </tbody>
       </table>
-
-      {panelFizjoBlokId !== null &&
-        (() => {
-          const blokPanelu = bloki.find((b) => b.id === panelFizjoBlokId);
-          if (!blokPanelu || blokPanelu.zestaw_id === null) return null;
-          return (
-            <ZapisWynikowFizjo
-              key={blokPanelu.id}
-              zestawId={blokPanelu.zestaw_id}
-              tytul={blokPanelu.tytul}
-              zamknijAction={() => setPanelFizjoBlokId(null)}
-            />
-          );
-        })()}
 
       <p className="mt-3 text-xs text-gray-500">
         Zaległy blok ma {dniSlownie(dniNaWykonanie)} od zaplanowanego dnia — liczba w żółtym polu to

@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Eye, EyeOff } from "lucide-react";
 import PomiaryCiala from "../components/PomiaryCiala";
 import DaneProfilu from "../components/DaneProfilu";
+import KodUzytkownika from "../components/KodUzytkownika";
 
 
 export default function Profil() {
@@ -51,6 +52,8 @@ export default function Profil() {
     <main className="p-4 md:p-10 font-sans">
       <h1 className="text-3xl font-bold">Profil</h1>
       <p className="text-gray-500">Ustawienia konta i personalizacji</p>
+
+      <KodUzytkownika />
 
       <Card className="p-5 mt-5 max-w-md">
         <div className="font-bold mb-1">Logowanie hasłem</div>

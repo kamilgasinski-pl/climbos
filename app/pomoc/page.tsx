@@ -270,6 +270,10 @@ const SEKCJE: Sekcja[] = [
     tytul: "Profil",
     punkty: [
       {
+        nazwa: "Kod użytkownika",
+        opis: "Każde konto ma własny, unikalny kod (np. K7M2-9QXA), który się nie zmienia. Skopiuj go przyciskiem i podaj trenerowi albo organizatorowi wyjazdu, gdy dołączanie do grup i wspólnych wyjazdów trafi do aplikacji.",
+      },
+      {
         nazwa: "Logowanie hasłem",
         opis: "Możesz ustawić hasło do konta, żeby logować się nim zamiast linkiem z maila.",
       },

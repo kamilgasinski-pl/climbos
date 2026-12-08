@@ -5,7 +5,7 @@ import { supabase } from "../supabaseclient";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Loader2, X, Pencil } from "lucide-react";
+import { Loader2, X, Pencil, ChevronDown, ChevronUp } from "lucide-react";
 
 type PomiarCiala = {
   id: number;
@@ -86,6 +86,8 @@ export default function PomiaryCiala() {
   const [edytowanyPomiarId, setEdytowanyPomiarId] = useState<number | null>(null);
   const [bladFormularza, setBladFormularza] = useState("");
   const [zapisywanie, setZapisywanie] = useState(false);
+  const [historiaOtwarta, setHistoriaOtwarta] = useState(false);
+  const [rozwinietePomiary, setRozwinietePomiary] = useState<number[]>([]);
 
   useEffect(() => {
     pobierzPomiary();
@@ -278,50 +280,86 @@ export default function PomiaryCiala() {
           <p className="text-gray-400 text-sm">Brak wcześniejszych pomiarów.</p>
         ) : (
           <div className="flex flex-col gap-2">
-            {pomiary.map((p) => {
-              const szczegoly = Object.keys(etykietyPoKluczu).filter(
-                (klucz) => klucz !== "waga_kg" && p[klucz as keyof PomiarCiala] != null
-              );
-              return (
-                <div key={p.id} className="p-3 rounded-md bg-gray-50">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <span className="text-gray-500 text-sm">
-                        {new Date(p.data_pomiaru).toLocaleDateString("pl-PL", {
-                          day: "numeric",
-                          month: "long",
-                          year: "numeric",
-                        })}
-                      </span>
-                      <span className="font-bold">{p.waga_kg} kg</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => edytujPomiar(p)}
-                        className="text-gray-400 hover:text-blue-600"
-                      >
-                        <Pencil size={16} />
-                      </button>
-                      <button
-                        onClick={() => usunPomiar(p.id)}
-                        className="text-gray-400 hover:text-red-600"
-                      >
-                        <X size={16} />
-                      </button>
-                    </div>
-                  </div>
-                  {szczegoly.length > 0 && (
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-gray-600">
-                      {szczegoly.map((klucz) => (
-                        <span key={klucz}>
-                          {etykietyPoKluczu[klucz]}: <strong>{p[klucz as keyof PomiarCiala]}</strong>
+            {(() => {
+              const renderPomiar = (p: PomiarCiala, zwijany: boolean) => {
+                const szczegoly = Object.keys(etykietyPoKluczu).filter(
+                  (klucz) => klucz !== "waga_kg" && p[klucz as keyof PomiarCiala] != null
+                );
+                const rozwiniety = !zwijany || rozwinietePomiary.includes(p.id);
+                return (
+                  <div key={p.id} className="p-3 rounded-md bg-gray-50">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <span className="text-gray-500 text-sm">
+                          {new Date(p.data_pomiaru).toLocaleDateString("pl-PL", {
+                            day: "numeric",
+                            month: "long",
+                            year: "numeric",
+                          })}
                         </span>
-                      ))}
+                        <span className="font-bold">{p.waga_kg} kg</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {zwijany && szczegoly.length > 0 && (
+                          <button
+                            onClick={() =>
+                              setRozwinietePomiary((r) =>
+                                r.includes(p.id) ? r.filter((x) => x !== p.id) : [...r, p.id]
+                              )
+                            }
+                            className="text-gray-400 hover:text-gray-800"
+                            aria-label={rozwiniety ? "Zwiń szczegóły" : "Rozwiń szczegóły"}
+                          >
+                            {rozwiniety ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                          </button>
+                        )}
+                        <button
+                          onClick={() => edytujPomiar(p)}
+                          className="text-gray-400 hover:text-blue-600"
+                        >
+                          <Pencil size={16} />
+                        </button>
+                        <button
+                          onClick={() => usunPomiar(p.id)}
+                          className="text-gray-400 hover:text-red-600"
+                        >
+                          <X size={16} />
+                        </button>
+                      </div>
                     </div>
+                    {rozwiniety && szczegoly.length > 0 && (
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-gray-600">
+                        {szczegoly.map((klucz) => (
+                          <span key={klucz}>
+                            {etykietyPoKluczu[klucz]}: <strong>{p[klucz as keyof PomiarCiala]}</strong>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              };
+              const [ostatni, ...starsze] = pomiary;
+              return (
+                <>
+                  <div className="text-xs text-gray-500">Ostatni pomiar</div>
+                  {renderPomiar(ostatni, false)}
+                  {starsze.length > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setHistoriaOtwarta((o) => !o)}
+                        className="text-gray-600 hover:text-gray-900 text-sm flex items-center gap-1 w-fit mt-1"
+                      >
+                        {historiaOtwarta ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                        {historiaOtwarta ? "Ukryj historię" : `Historia pomiarów (${starsze.length})`}
+                      </button>
+                      {historiaOtwarta && starsze.map((p) => renderPomiar(p, true))}
+                    </>
                   )}
-                </div>
+                </>
               );
-            })}
+            })()}
           </div>
         )}
       </div>

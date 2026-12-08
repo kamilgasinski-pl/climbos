@@ -283,7 +283,7 @@ const SEKCJE: Sekcja[] = [
       },
       {
         nazwa: "Pomiary z wagi",
-        opis: "Każde ważenie to osobny wpis z datą: waga, BMI, tkanka tłuszczowa, masa mięśniowa, procent mięśni, woda, białko, minerały kości, masa mięśni szkieletowych, tłuszcz trzewny, BMR, waga bez tkanki tłuszczowej oraz impedancja 50 i 250 kHz. Wypełniasz tylko to, co pokazuje Twoja waga. Wpisy da się edytować i usuwać, a zmiany w czasie zobaczysz w Statystykach.",
+        opis: "Każde ważenie to osobny wpis z datą: waga, BMI, tkanka tłuszczowa, masa mięśniowa, procent mięśni, woda, białko, minerały kości, masa mięśni szkieletowych, tłuszcz trzewny, BMR, waga bez tkanki tłuszczowej oraz impedancja 50 i 250 kHz. Wypełniasz tylko to, co pokazuje Twoja waga. Na liście widać od razu ostatni pomiar, a starsze są w zwiniętej „Historii pomiarów” (każdy z nich ma zwinięte szczegóły). Wpisy da się edytować i usuwać, a zmiany w czasie zobaczysz w Statystykach.",
       },
     ],
   },

@@ -57,7 +57,7 @@ export default function GrupyTrenera() {
   const [zapisywanie, setZapisywanie] = useState(false);
 
   const [czlonkowie, setCzlonkowie] = useState<Czlonek[]>([]);
-  const [otwarteGrupy, setOtwarteGrupy] = useState<number[]>([]);
+  const [zwinieteGrupy, setZwinieteGrupy] = useState<number[]>([]);
   const [nowyKod, setNowyKod] = useState("");
   const [nowaEtykieta, setNowaEtykieta] = useState("");
   const [dodawanie, setDodawanie] = useState(false);
@@ -111,7 +111,7 @@ export default function GrupyTrenera() {
   }
 
   function przelaczGrupe(id: number) {
-    setOtwarteGrupy((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
+    setZwinieteGrupy((z) => (z.includes(id) ? z.filter((x) => x !== id) : [...z, id]));
     setNowyKod("");
     setNowaEtykieta("");
     setBladCzlonka(null);
@@ -328,11 +328,11 @@ export default function GrupyTrenera() {
                     onClick={() => przelaczGrupe(g.id)}
                     className="mt-1 text-xs text-gray-500 hover:text-gray-800 flex items-center gap-1"
                   >
-                    {otwarteGrupy.includes(g.id) ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                    {zwinieteGrupy.includes(g.id) ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
                     Członkowie ({czlonkowie.filter((c) => c.grupa_id === g.id).length})
                   </button>
 
-                  {otwarteGrupy.includes(g.id) && (
+                  {!zwinieteGrupy.includes(g.id) && (
                     <div className="mt-2 flex flex-col gap-2">
                       {czlonkowie.filter((c) => c.grupa_id === g.id).length === 0 ? (
                         <p className="text-xs text-gray-400">Nikogo jeszcze nie dodano.</p>

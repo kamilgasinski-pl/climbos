@@ -298,7 +298,7 @@ const SEKCJE: Sekcja[] = [
     punkty: [
       {
         nazwa: "Grupy",
-        opis: "Dodajesz grupy lub sekcje z nazwą, opisem i kolorem. Ołówek edytuje grupę, kosz usuwa ją razem z jej blokami w harmonogramie trenera. Dołączanie członków przez kod użytkownika dopiero powstanie.",
+        opis: "Dodajesz grupy lub sekcje z nazwą, opisem i kolorem. Ołówek edytuje grupę, kosz usuwa ją razem z jej blokami w harmonogramie trenera. Pod każdą grupą jest lista członków: dodajesz osobę, wpisując jej kod ClimbOS (z Profilu tej osoby, np. K7M2-9QXA), i możesz dopisać własny podpis, np. imię. Kod działa z myślnikiem i bez, wielkość liter nie ma znaczenia. Na razie widzisz tylko kod i podpis, a dostęp do danych treningowych członków dopiero powstanie.",
       },
       {
         nazwa: "Harmonogram tygodniowy",

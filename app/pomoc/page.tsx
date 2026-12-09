@@ -302,7 +302,7 @@ const SEKCJE: Sekcja[] = [
       },
       {
         nazwa: "Harmonogram tygodniowy",
-        opis: "Działa jak w Planerze (przeciąganie po siatce, osobny plan na każdy tydzień, szablon), ale każdy blok jest przypisany do grupy i ma jej kolor. Nad siatką możesz pokazać jedną grupę albo wszystkie. To osobny plan, więc nie miesza się z Twoim planem treningowym.",
+        opis: "Działa jak w Planerze (przeciąganie po siatce, osobny plan na każdy tydzień, szablon), ale każdy blok jest przypisany do grupy i ma jej kolor. Nad siatką możesz pokazać jedną grupę albo wszystkie. Siatka ma krok pół godziny (np. 18:30–20:00), a bloki nie mają zestawów ćwiczeń. To osobny plan, więc nie miesza się z Twoim planem treningowym.",
       },
     ],
   },

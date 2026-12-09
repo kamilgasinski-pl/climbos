@@ -4,17 +4,20 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Ellipsis } from "lucide-react";
-import { linki, LINKI_DOLNY_PASEK, czyAktywna } from "./pozycjeMenu";
+import { linkiDlaRoli, LINKI_DOLNY_PASEK, czyAktywna } from "./pozycjeMenu";
+import { useRola } from "../engine/rolaEngine";
 import WylogujButton from "./WylogujButton";
 
 /** Dolny pasek nawigacji, widoczny tylko na telefonie. */
 export default function NawigacjaMobilna() {
   const sciezka = usePathname();
   const [wiecej, setWiecej] = useState(false);
+  const { rola } = useRola();
 
   // Na ekranie logowania nie ma jeszcze dokąd nawigować.
   if (sciezka === "/login") return null;
 
+  const linki = linkiDlaRoli(rola);
   const glowne = linki.filter((l) => LINKI_DOLNY_PASEK.includes(l.href));
   const pozostale = linki.filter((l) => !LINKI_DOLNY_PASEK.includes(l.href));
   const wiecejAktywne = pozostale.some((l) => czyAktywna(sciezka, l.href));

@@ -5,7 +5,7 @@ import { supabase } from "../supabaseclient";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Check, Pencil, Plus, Trash2, X, Loader2 } from "lucide-react";
+import { Check, Pencil, Plus, Trash2, X, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 
 type Grupa = {
   id: number;
@@ -13,6 +13,17 @@ type Grupa = {
   opis: string | null;
   kolor: string;
 };
+
+type Czlonek = {
+  id: number;
+  grupa_id: number;
+  kod: string;
+  etykieta: string | null;
+};
+
+function formatujKod(kod: string): string {
+  return kod.length === 8 ? `${kod.slice(0, 4)}-${kod.slice(4)}` : kod;
+}
 
 const KOLORY_GRUP = ["#2563eb", "#059669", "#d97706", "#dc2626", "#7c3aed", "#db2777", "#0891b2", "#4b5563"];
 
@@ -45,6 +56,15 @@ export default function GrupyTrenera() {
   const [kolor, setKolor] = useState(KOLORY_GRUP[0]);
   const [zapisywanie, setZapisywanie] = useState(false);
 
+  const [czlonkowie, setCzlonkowie] = useState<Czlonek[]>([]);
+  const [otwarteGrupy, setOtwarteGrupy] = useState<number[]>([]);
+  const [nowyKod, setNowyKod] = useState("");
+  const [nowaEtykieta, setNowaEtykieta] = useState("");
+  const [dodawanie, setDodawanie] = useState(false);
+  const [bladCzlonka, setBladCzlonka] = useState<{ grupaId: number; tekst: string } | null>(null);
+  const [edytowanyCzlonekId, setEdytowanyCzlonekId] = useState<number | null>(null);
+  const [edEtykieta, setEdEtykieta] = useState("");
+
   const [edytowanaId, setEdytowanaId] = useState<number | null>(null);
   const [edNazwa, setEdNazwa] = useState("");
   const [edOpis, setEdOpis] = useState("");
@@ -62,10 +82,92 @@ export default function GrupyTrenera() {
       } else {
         setGrupy(data as Grupa[]);
       }
+      const { data: osoby, error: bladOsob } = await supabase
+        .from("czlonkowie_grup")
+        .select("id, grupa_id, kod, etykieta")
+        .order("created_at", { ascending: true });
+      if (bladOsob) {
+        console.error("Błąd pobierania członków grup:", bladOsob);
+        setBlad("Nie udało się pobrać członków grup.");
+      } else {
+        setCzlonkowie(osoby as Czlonek[]);
+      }
       setLadowanie(false);
     }
     pobierz();
   }, []);
+
+  async function odswiezCzlonkow() {
+    const { data, error } = await supabase
+      .from("czlonkowie_grup")
+      .select("id, grupa_id, kod, etykieta")
+      .order("created_at", { ascending: true });
+    if (error) {
+      console.error("Błąd pobierania członków grup:", error);
+      setBlad("Nie udało się odświeżyć listy członków.");
+      return;
+    }
+    setCzlonkowie(data as Czlonek[]);
+  }
+
+  function przelaczGrupe(id: number) {
+    setOtwarteGrupy((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
+    setNowyKod("");
+    setNowaEtykieta("");
+    setBladCzlonka(null);
+  }
+
+  async function dodajCzlonka(g: Grupa) {
+    if (nowyKod.trim() === "") {
+      setBladCzlonka({ grupaId: g.id, tekst: "Wpisz kod ClimbOS osoby." });
+      return;
+    }
+    setBladCzlonka(null);
+    setDodawanie(true);
+    const { error } = await supabase.rpc("dodaj_czlonka_do_grupy", {
+      p_grupa_id: g.id,
+      p_kod: nowyKod,
+      p_etykieta: nowaEtykieta.trim() === "" ? null : nowaEtykieta.trim(),
+    });
+    setDodawanie(false);
+    if (error) {
+      console.error("Błąd dodawania członka:", error);
+      // Komunikaty z bazy (kod P0001) są po polsku i zrozumiałe dla użytkownika.
+      setBladCzlonka({
+        grupaId: g.id,
+        tekst: error.code === "P0001" ? error.message : "Nie udało się dodać osoby. Spróbuj ponownie.",
+      });
+      return;
+    }
+    setNowyKod("");
+    setNowaEtykieta("");
+    odswiezCzlonkow();
+  }
+
+  async function usunCzlonka(c: Czlonek) {
+    if (!window.confirm(`Usunąć ${c.etykieta ?? formatujKod(c.kod)} z grupy?`)) return;
+    const { error } = await supabase.from("czlonkowie_grup").delete().eq("id", c.id);
+    if (error) {
+      console.error("Błąd usuwania członka:", error);
+      setBlad("Nie udało się usunąć osoby z grupy.");
+      return;
+    }
+    odswiezCzlonkow();
+  }
+
+  async function zapiszEtykiete(c: Czlonek) {
+    const { error } = await supabase
+      .from("czlonkowie_grup")
+      .update({ etykieta: edEtykieta.trim() === "" ? null : edEtykieta.trim() })
+      .eq("id", c.id);
+    if (error) {
+      console.error("Błąd zapisu podpisu:", error);
+      setBlad("Nie udało się zapisać podpisu.");
+      return;
+    }
+    setEdytowanyCzlonekId(null);
+    odswiezCzlonkow();
+  }
 
   async function odswiez() {
     const { data, error } = await supabase
@@ -154,7 +256,8 @@ export default function GrupyTrenera() {
         <div>
           <div className="font-bold mb-1">Grupy</div>
           <p className="text-gray-500 text-sm">
-            Sekcje i grupy, którymi zarządzasz. Bloki w harmonogramie trenera są przypisane do grup.
+            Sekcje i grupy, którymi zarządzasz. Osoby dodajesz po kodzie ClimbOS (widocznym w ich Profilu). Bloki w
+            harmonogramie trenera są przypisane do grup.
           </p>
         </div>
         {!formularz && (
@@ -220,9 +323,97 @@ export default function GrupyTrenera() {
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-medium">{g.nazwa}</div>
                   {g.opis && <div className="text-xs text-gray-500 whitespace-pre-line">{g.opis}</div>}
-                  <div className="text-xs text-gray-400 mt-1">
-                    Członkowie: wkrótce (dołączanie przez kod użytkownika)
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => przelaczGrupe(g.id)}
+                    className="mt-1 text-xs text-gray-500 hover:text-gray-800 flex items-center gap-1"
+                  >
+                    {otwarteGrupy.includes(g.id) ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                    Członkowie ({czlonkowie.filter((c) => c.grupa_id === g.id).length})
+                  </button>
+
+                  {otwarteGrupy.includes(g.id) && (
+                    <div className="mt-2 flex flex-col gap-2">
+                      {czlonkowie.filter((c) => c.grupa_id === g.id).length === 0 ? (
+                        <p className="text-xs text-gray-400">Nikogo jeszcze nie dodano.</p>
+                      ) : (
+                        <ul className="flex flex-col gap-1">
+                          {czlonkowie
+                            .filter((c) => c.grupa_id === g.id)
+                            .map((c) =>
+                              edytowanyCzlonekId === c.id ? (
+                                <li key={c.id} className="flex items-center gap-2">
+                                  <Input
+                                    value={edEtykieta}
+                                    onChange={(e) => setEdEtykieta(e.target.value)}
+                                    placeholder="Imię / podpis"
+                                    className="h-7 text-sm max-w-[200px]"
+                                    autoFocus
+                                  />
+                                  <button
+                                    onClick={() => zapiszEtykiete(c)}
+                                    className="text-green-600 hover:text-green-800"
+                                    aria-label="Zapisz podpis"
+                                  >
+                                    <Check size={15} />
+                                  </button>
+                                  <button
+                                    onClick={() => setEdytowanyCzlonekId(null)}
+                                    className="text-gray-400 hover:text-red-600"
+                                    aria-label="Anuluj"
+                                  >
+                                    <X size={15} />
+                                  </button>
+                                </li>
+                              ) : (
+                                <li key={c.id} className="flex items-center gap-2 text-sm">
+                                  {c.etykieta && <span className="font-medium">{c.etykieta}</span>}
+                                  <span className="font-mono text-xs text-gray-500">{formatujKod(c.kod)}</span>
+                                  <button
+                                    onClick={() => {
+                                      setEdytowanyCzlonekId(c.id);
+                                      setEdEtykieta(c.etykieta ?? "");
+                                    }}
+                                    className="ml-auto text-gray-400 hover:text-blue-600"
+                                    aria-label="Zmień podpis"
+                                  >
+                                    <Pencil size={13} />
+                                  </button>
+                                  <button
+                                    onClick={() => usunCzlonka(c)}
+                                    className="text-gray-400 hover:text-red-600"
+                                    aria-label="Usuń z grupy"
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                </li>
+                              )
+                            )}
+                        </ul>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Input
+                          value={nowyKod}
+                          onChange={(e) => setNowyKod(e.target.value)}
+                          placeholder="Kod ClimbOS, np. K7M2-9QXA"
+                          className="h-8 text-sm w-[210px] font-mono"
+                        />
+                        <Input
+                          value={nowaEtykieta}
+                          onChange={(e) => setNowaEtykieta(e.target.value)}
+                          placeholder="Imię / podpis (opcjonalnie)"
+                          className="h-8 text-sm w-[200px]"
+                        />
+                        <Button size="sm" onClick={() => dodajCzlonka(g)} disabled={dodawanie}>
+                          {dodawanie ? "Dodawanie..." : "Dodaj osobę"}
+                        </Button>
+                      </div>
+                      {bladCzlonka && bladCzlonka.grupaId === g.id && (
+                        <p className="text-red-600 text-xs">{bladCzlonka.tekst}</p>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <button
                   onClick={() => rozpocznijEdycje(g)}

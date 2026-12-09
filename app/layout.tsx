@@ -8,7 +8,8 @@ import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
 import WylogujButton from "./components/WylogujButton";
 import NawigacjaMobilna from "./components/NawigacjaMobilna";
-import { linki, czyAktywna } from "./components/pozycjeMenu";
+import { linkiDlaRoli, czyAktywna } from "./components/pozycjeMenu";
+import { useRola } from "./engine/rolaEngine";
 
 
 
@@ -21,6 +22,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   const aktywnaSciezka = usePathname();
+  const { rola } = useRola();
 
   return (
     <html lang="pl" className={cn("font-sans", geist.variable)}>
@@ -30,7 +32,7 @@ export default function RootLayout({
   <Mountain size={22} />
   ClimbOS
 </div>
-{linki.map((link) => {
+{linkiDlaRoli(rola).map((link) => {
   const czyAktywny = czyAktywna(aktywnaSciezka, link.href);
   const Ikona = link.ikona;
   return (

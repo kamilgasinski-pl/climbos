@@ -270,6 +270,10 @@ const SEKCJE: Sekcja[] = [
     tytul: "Profil",
     punkty: [
       {
+        nazwa: "Rola",
+        opis: "Domyślnie jesteś Wspinaczem i korzystasz z całej aplikacji do własnego treningu. Rola Trener dodaje do menu pozycję „Trener” z panelem zarządzania treningiem grupy (w budowie). Rolę zmieniasz w Profilu w każdej chwili.",
+      },
+      {
         nazwa: "Kod użytkownika",
         opis: "Każde konto ma własny, unikalny kod (np. K7M2-9QXA), który się nie zmienia. Skopiuj go przyciskiem i podaj trenerowi albo organizatorowi wyjazdu, gdy dołączanie do grup i wspólnych wyjazdów trafi do aplikacji.",
       },

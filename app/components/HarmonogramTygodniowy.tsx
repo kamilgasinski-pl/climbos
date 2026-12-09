@@ -100,8 +100,12 @@ function godzinaNaLiczbe(godzina: string): number {
   return h + m / 60;
 }
 
-function indeksNaGodzine(indeks: number): string {
-  return `${String(GODZINA_START_SIATKI + indeks).padStart(2, "0")}:00`;
+/** Godzina początku wiersza siatki; krok to długość wiersza w godzinach (1 albo 0.5). */
+function indeksNaGodzine(indeks: number, krok: number): string {
+  const minuty = Math.round((GODZINA_START_SIATKI + indeks * krok) * 60);
+  const h = Math.floor(minuty / 60);
+  const m = minuty % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
 function opisTygodnia(tydzien: string, biezacy: string): string {
@@ -138,6 +142,10 @@ type HarmonogramProps = {
 export default function HarmonogramTygodniowy({ tryb = "osobisty", przejdzDoGrupAction }: HarmonogramProps) {
   const trener = tryb === "trener";
   const zrodlo = trener ? ZRODLO_TRENERA : ZRODLO_OSOBISTE;
+  // Trener planuje co pół godziny (np. 18:30–20:00), własny plan co godzinę.
+  const krok = trener ? 0.5 : 1;
+  const wierszeNaGodzine = 1 / krok;
+  const wysokoscWiersza = trener ? 22 : 36;
   const [kategorie, setKategorie] = useState<Kategoria[]>([]);
   const [zestawy, setZestawy] = useState<ZestawSkrot[]>([]);
   const [grupy, setGrupy] = useState<GrupaSkrot[]>([]);
@@ -192,13 +200,14 @@ export default function HarmonogramTygodniowy({ tryb = "osobisty", przejdzDoGrup
   const maSzablon = szablon.length > 0;
   const dniRoznych = DNI_TYGODNIA.map((_, i) => podpisDnia(bloki, i) !== podpisDnia(szablon, i));
   const wszystkieDni = DNI_TYGODNIA.map((_, i) => i);
+  const liczbaWierszy = (GODZINA_KONIEC_SIATKI - GODZINA_START_SIATKI + 1) * wierszeNaGodzine;
   const dniWidoczne = czyTelefon ? [aktywnyDzien] : wszystkieDni;
   const dzisISO = dodajDniISO(biezacyTydzien, (new Date().getDay() + 6) % 7);
 
   useEffect(() => {
-    pobierzZestawy();
-    odswiezSzablon();
     if (trener) pobierzGrupy();
+    else pobierzZestawy();
+    odswiezSzablon();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -391,8 +400,8 @@ export default function HarmonogramTygodniowy({ tryb = "osobisty", przejdzDoGrup
       const koniec = Math.max(aktualne.start, aktualne.koniec);
 
       setDzien(String(aktualne.dzien));
-      setGodzinaStart(indeksNaGodzine(start));
-      setGodzinaKoniec(indeksNaGodzine(koniec + 1));
+      setGodzinaStart(indeksNaGodzine(start, krok));
+      setGodzinaKoniec(indeksNaGodzine(koniec + 1, krok));
 
       // Jeśli NIE edytujemy istniejącego bloku, to jest nowy blok -
       // czyścimy resztę formularza. Jeśli edytujemy, zachowujemy
@@ -430,8 +439,8 @@ export default function HarmonogramTygodniowy({ tryb = "osobisty", przejdzDoGrup
     e.preventDefault();
     e.stopPropagation();
 
-    const startIdx = Math.round(godzinaNaLiczbe(blok.godzina_start) - GODZINA_START_SIATKI);
-    const koniecIdx = Math.round(godzinaNaLiczbe(blok.godzina_koniec) - GODZINA_START_SIATKI) - 1;
+    const startIdx = Math.round((godzinaNaLiczbe(blok.godzina_start) - GODZINA_START_SIATKI) / krok);
+    const koniecIdx = Math.round((godzinaNaLiczbe(blok.godzina_koniec) - GODZINA_START_SIATKI) / krok) - 1;
 
     let uchwytOffset = 0;
     if (tryb === "przesun") {
@@ -461,7 +470,7 @@ export default function HarmonogramTygodniowy({ tryb = "osobisty", przejdzDoGrup
 
       setPodgladBloku((poprzedni) => {
         if (!poprzedni) return poprzedni;
-        const maks = GODZINA_KONIEC_SIATKI - GODZINA_START_SIATKI;
+        const maks = liczbaWierszy - 1;
 
         if (aktualne.tryb === "przesun") {
           let nowyStart = godzinaIndex - aktualne.uchwytOffset;
@@ -503,8 +512,8 @@ export default function HarmonogramTygodniowy({ tryb = "osobisty", przejdzDoGrup
       .from(zrodlo.bloki)
       .update({
         dzien_tygodnia: zakres.dzien,
-        godzina_start: indeksNaGodzine(zakres.start),
-        godzina_koniec: indeksNaGodzine(zakres.koniec + 1),
+        godzina_start: indeksNaGodzine(zakres.start, krok),
+        godzina_koniec: indeksNaGodzine(zakres.koniec + 1, krok),
       })
       .eq("id", blokId);
 
@@ -689,7 +698,6 @@ export default function HarmonogramTygodniowy({ tryb = "osobisty", przejdzDoGrup
     pobierzBloki(tydzien);
   }
 
-  const liczbaGodzin = GODZINA_KONIEC_SIATKI - GODZINA_START_SIATKI + 1;
 
   return (
     <div>
@@ -998,6 +1006,7 @@ export default function HarmonogramTygodniowy({ tryb = "osobisty", przejdzDoGrup
           </div>
           )}
 
+          {!trener && (
           <div className="mt-3">
             <div className="text-gray-500 text-xs mb-2">Zestaw ćwiczeń (opcjonalnie)</div>
             {zestawy.filter((z) => z.typ === "trening").length === 0 ? (
@@ -1029,6 +1038,7 @@ export default function HarmonogramTygodniowy({ tryb = "osobisty", przejdzDoGrup
               </div>
             )}
           </div>
+          )}
 
           {!trener && zestawy.some((z) => z.typ === "fizjo") && (
             <div className="mt-3 rounded-md border border-emerald-200 bg-emerald-50/50 p-3">
@@ -1183,7 +1193,7 @@ export default function HarmonogramTygodniowy({ tryb = "osobisty", przejdzDoGrup
               gridTemplateColumns: `${czyTelefon ? "44px" : "60px"} repeat(${dniWidoczne.length}, minmax(${
                 czyTelefon ? "0" : "120px"
               }, 1fr))`,
-              gridTemplateRows: `auto repeat(${liczbaGodzin}, 36px)`,
+              gridTemplateRows: `auto repeat(${liczbaWierszy}, ${wysokoscWiersza}px)`,
             }}
           >
             <div />
@@ -1193,21 +1203,24 @@ export default function HarmonogramTygodniowy({ tryb = "osobisty", przejdzDoGrup
               </div>
             ))}
 
-            {Array.from({ length: liczbaGodzin }).map((_, i) => {
-              const godzina = GODZINA_START_SIATKI + i;
+            {Array.from({ length: liczbaWierszy }).map((_, i) => {
+              const pelnaGodzina = i % wierszeNaGodzine === 0;
+              const godzina = GODZINA_START_SIATKI + Math.floor(i / wierszeNaGodzine);
               return (
                 <div
-                  key={godzina}
-                  className="text-gray-400 text-xs text-right pr-2 border-t border-gray-100"
+                  key={i}
+                  className={`text-gray-400 text-xs text-right pr-2 border-t ${
+                    pelnaGodzina ? "border-gray-100" : "border-gray-50"
+                  }`}
                   style={{ gridColumn: 1, gridRow: i + 2 }}
                 >
-                  {String(godzina).padStart(2, "0")}:00
+                  {pelnaGodzina ? `${String(godzina).padStart(2, "0")}:00` : ""}
                 </div>
               );
             })}
 
             {dniWidoczne.map((dzienIndex, kolumna) =>
-              Array.from({ length: liczbaGodzin }).map((_, i) => {
+              Array.from({ length: liczbaWierszy }).map((_, i) => {
                 const zaznaczone =
                   zaznaczenie &&
                   zaznaczenie.dzien === dzienIndex &&
@@ -1225,9 +1238,9 @@ export default function HarmonogramTygodniowy({ tryb = "osobisty", przejdzDoGrup
                         kontynuujZaznaczanie(dzienIndex, i);
                       }
                     }}
-                    className={`border-t border-l border-gray-100 cursor-pointer transition-colors ${
-                      zaznaczone ? "bg-blue-100" : "hover:bg-gray-50"
-                    }`}
+                    className={`border-t border-l cursor-pointer transition-colors ${
+                      i % wierszeNaGodzine === 0 ? "border-gray-100" : "border-t-gray-50"
+                    } ${zaznaczone ? "bg-blue-100" : "hover:bg-gray-50"}`}
                     style={{ gridColumn: kolumna + 2, gridRow: i + 2 }}
                   />
                 );
@@ -1244,8 +1257,8 @@ export default function HarmonogramTygodniowy({ tryb = "osobisty", przejdzDoGrup
               .map((blok) => {
                 const start = godzinaNaLiczbe(blok.godzina_start);
                 const koniec = godzinaNaLiczbe(blok.godzina_koniec);
-                const rowStart = Math.floor(start - GODZINA_START_SIATKI) + 2;
-                const rowEnd = Math.ceil(koniec - GODZINA_START_SIATKI) + 2;
+                const rowStart = Math.floor((start - GODZINA_START_SIATKI) / krok) + 2;
+                const rowEnd = Math.ceil((koniec - GODZINA_START_SIATKI) / krok) + 2;
                 const fizjo = czyBlokFizjo(blok);
                 const kolor = kolorBloku(blok);
                 const grupaTegoBloku = grupaBloku(blok);

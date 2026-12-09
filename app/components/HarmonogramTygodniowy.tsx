@@ -20,6 +20,8 @@ import {
   zapiszSzablon,
   zastosujSzablon,
   RekordBloku,
+  ZRODLO_OSOBISTE,
+  ZRODLO_TRENERA,
 } from "../engine/planTygodniaEngine";
 
 const DNI_TYGODNIA = ["Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota", "Niedziela"];
@@ -39,8 +41,15 @@ type Blok = {
   notatka: string | null;
   pomijaj_w_realizacji: boolean;
   zestaw_id: number | null;
+  grupa_id?: number | null;
   tydzien_start: string;
   kategorie_treningowe: { nazwa: string; kolor: string } | null;
+};
+
+type GrupaSkrot = {
+  id: number;
+  nazwa: string;
+  kolor: string;
 };
 
 type ZestawSkrot = {
@@ -81,6 +90,7 @@ type BlokDoPorownania = {
   tytul: string;
   kategoria_id: number | null;
   zestaw_id: number | null;
+  grupa_id?: number | null;
 };
 
 type Komunikat = { typ: "ok" | "blad"; tekst: string };
@@ -112,15 +122,27 @@ function podpisDnia(bloki: BlokDoPorownania[], dzien: number): string {
       (b) =>
         `${b.godzina_start.slice(0, 5)}-${b.godzina_koniec.slice(0, 5)}|${b.tytul}|${
           b.kategoria_id ?? ""
-        }|${b.zestaw_id ?? ""}`
+        }|${b.zestaw_id ?? ""}|${b.grupa_id ?? ""}`
     )
     .sort()
     .join(";");
 }
 
-export default function HarmonogramTygodniowy() {
+type HarmonogramProps = {
+  /** "trener": plan grup trenera (osobne tabele, bloki przypisane do grup). */
+  tryb?: "osobisty" | "trener";
+  /** Tylko tryb trenera: przejście do zakładki z grupami, gdy nie ma jeszcze żadnej. */
+  przejdzDoGrupAction?: () => void;
+};
+
+export default function HarmonogramTygodniowy({ tryb = "osobisty", przejdzDoGrupAction }: HarmonogramProps) {
+  const trener = tryb === "trener";
+  const zrodlo = trener ? ZRODLO_TRENERA : ZRODLO_OSOBISTE;
   const [kategorie, setKategorie] = useState<Kategoria[]>([]);
   const [zestawy, setZestawy] = useState<ZestawSkrot[]>([]);
+  const [grupy, setGrupy] = useState<GrupaSkrot[]>([]);
+  const [grupaId, setGrupaId] = useState("");
+  const [filtrGrupy, setFiltrGrupy] = useState<number | null>(null);
   const [bloki, setBloki] = useState<Blok[]>([]);
   const [ladowanie, setLadowanie] = useState(true);
   const [bladPobierania, setBladPobierania] = useState("");
@@ -176,6 +198,8 @@ export default function HarmonogramTygodniowy() {
   useEffect(() => {
     pobierzZestawy();
     odswiezSzablon();
+    if (trener) pobierzGrupy();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -191,7 +215,7 @@ export default function HarmonogramTygodniowy() {
       setLadowanie(true);
       setBladPobierania("");
       try {
-        await zapewnijTydzien(tydzien);
+        await zapewnijTydzien(tydzien, zrodlo);
       } catch (e) {
         console.error("Błąd przygotowania tygodnia:", e);
         if (aktualne) {
@@ -235,7 +259,7 @@ export default function HarmonogramTygodniowy() {
 
   async function pobierzBloki(tydzienDocelowy: string) {
     const { data, error } = await supabase
-      .from("bloki_tygodniowe")
+      .from(zrodlo.bloki)
       .select("*, kategorie_treningowe(nazwa, kolor)")
       .eq("tydzien_start", tydzienDocelowy)
       .order("godzina_start", { ascending: true });
@@ -248,6 +272,18 @@ export default function HarmonogramTygodniowy() {
     }
     setBloki(data as unknown as Blok[]);
     setLadowanie(false);
+  }
+
+  async function pobierzGrupy() {
+    const { data, error } = await supabase
+      .from("grupy")
+      .select("id, nazwa, kolor")
+      .order("created_at", { ascending: true });
+    if (error) {
+      console.error("Błąd pobierania grup:", error);
+      return;
+    }
+    setGrupy(data as GrupaSkrot[]);
   }
 
   async function pobierzZestawy() {
@@ -265,7 +301,7 @@ export default function HarmonogramTygodniowy() {
 
   async function odswiezSzablon() {
     try {
-      setSzablon(await pobierzSzablon());
+      setSzablon(await pobierzSzablon(zrodlo));
     } catch (e) {
       console.error("Błąd pobierania szablonu:", e);
     }
@@ -295,7 +331,7 @@ export default function HarmonogramTygodniowy() {
   async function zapiszSzablonKlik() {
     setPracaSzablonu(true);
     setKomunikat(null);
-    const blad = await zapiszSzablon(tydzien, dniDoZapisu);
+    const blad = await zapiszSzablon(tydzien, dniDoZapisu, zrodlo);
     setPracaSzablonu(false);
 
     if (blad) {
@@ -319,7 +355,7 @@ export default function HarmonogramTygodniowy() {
 
     setPracaSzablonu(true);
     setKomunikat(null);
-    const blad = await zastosujSzablon(tydzien);
+    const blad = await zastosujSzablon(tydzien, zrodlo);
     setPracaSzablonu(false);
 
     if (blad) {
@@ -333,6 +369,8 @@ export default function HarmonogramTygodniowy() {
 
   function rozpocznijZaznaczanie(dzienIndex: number, godzinaIndex: number) {
     if (przeciaganieBloku) return;
+    // Bloki trenera są przypisane do grup, więc bez grupy nie ma czego dodawać.
+    if (trener && grupy.length === 0) return;
     setZaznaczenie({ dzien: dzienIndex, start: godzinaIndex, koniec: godzinaIndex });
     setPrzeciaganie(true);
     setPokazFormularz(false);
@@ -369,6 +407,9 @@ export default function HarmonogramTygodniowy() {
           setPowtorzTygodnie(1);
           setNotatkaTekst("");
           setPomijajWRealizacji(false);
+          if (trener) {
+            setGrupaId(filtrGrupy !== null ? String(filtrGrupy) : grupy.length === 1 ? String(grupy[0].id) : "");
+          }
         }
         return biezacyEdytowanyId;
       });
@@ -408,7 +449,7 @@ export default function HarmonogramTygodniowy() {
       tryb,
       dlugosc: koniecIdx - startIdx,
       uchwytOffset,
-      kolor: czyBlokFizjo(blok) ? KOLOR_FIZJO : blok.kategorie_treningowe?.kolor ?? "#9ca3af",
+      kolor: kolorBloku(blok),
     });
     setPodgladBloku({ dzien: blok.dzien_tygodnia, start: startIdx, koniec: koniecIdx });
     setPokazFormularz(false);
@@ -459,7 +500,7 @@ export default function HarmonogramTygodniowy() {
     if (!blokId || !zakres) return;
 
     const { error } = await supabase
-      .from("bloki_tygodniowe")
+      .from(zrodlo.bloki)
       .update({
         dzien_tygodnia: zakres.dzien,
         godzina_start: indeksNaGodzine(zakres.start),
@@ -477,7 +518,17 @@ export default function HarmonogramTygodniowy() {
   }
 
   function czyBlokFizjo(blok: { zestaw_id: number | null }): boolean {
+    if (trener) return false;
     return blok.zestaw_id !== null && zestawy.find((z) => z.id === blok.zestaw_id)?.typ === "fizjo";
+  }
+
+  function grupaBloku(blok: { grupa_id?: number | null }): GrupaSkrot | undefined {
+    return blok.grupa_id ? grupy.find((g) => g.id === blok.grupa_id) : undefined;
+  }
+
+  function kolorBloku(blok: Blok): string {
+    if (trener) return grupaBloku(blok)?.kolor ?? "#9ca3af";
+    return czyBlokFizjo(blok) ? KOLOR_FIZJO : blok.kategorie_treningowe?.kolor ?? "#9ca3af";
   }
 
   const wybranyZestawFizjo = zestawy.find((z) => String(z.id) === zestawId && z.typ === "fizjo");
@@ -519,6 +570,7 @@ export default function HarmonogramTygodniowy() {
     setTytul(blok.tytul);
     setKategoriaId(blok.kategoria_id ? String(blok.kategoria_id) : "");
     setZestawId(blok.zestaw_id ? String(blok.zestaw_id) : "");
+    setGrupaId(blok.grupa_id ? String(blok.grupa_id) : "");
     setNotatkaTekst(blok.notatka ?? "");
     setPomijajWRealizacji(blok.pomijaj_w_realizacji);
     setBladFormularza("");
@@ -532,6 +584,10 @@ export default function HarmonogramTygodniowy() {
       setBladFormularza("Podaj tytuł aktywności.");
       return;
     }
+    if (trener && grupaId === "") {
+      setBladFormularza("Wybierz grupę.");
+      return;
+    }
     if (godzinaKoniec <= godzinaStart) {
       setBladFormularza("Godzina końca musi być późniejsza niż start.");
       return;
@@ -541,7 +597,7 @@ export default function HarmonogramTygodniowy() {
 
     try {
       // Tydzień z ręcznie dodanym blokiem ma własny plan, nawet jeśli to pierwszy blok.
-      if (!edytowanyBlokId) await oznaczTydzien(tydzien);
+      if (!edytowanyBlokId) await oznaczTydzien(tydzien, zrodlo);
     } catch (e) {
       console.error("Błąd oznaczania tygodnia:", e);
       setZapisywanie(false);
@@ -558,6 +614,7 @@ export default function HarmonogramTygodniowy() {
       zestaw_id: zestawId ? Number(zestawId) : null,
       notatka: notatkaTekst.trim() === "" ? null : notatkaTekst,
       pomijaj_w_realizacji: pomijajWRealizacji,
+      ...(trener ? { grupa_id: Number(grupaId) } : {}),
     };
 
     // Blok fizjoterapii można powtórzyć na kilka dni i kilka kolejnych tygodni.
@@ -576,7 +633,7 @@ export default function HarmonogramTygodniowy() {
 
       try {
         // Przyszłe tygodnie najpierw dostają swój plan (z szablonu), dopiero potem nowe bloki.
-        for (const t of tygodnieDocelowe) await zapewnijTydzien(t);
+        for (const t of tygodnieDocelowe) await zapewnijTydzien(t, zrodlo);
       } catch (e) {
         console.error("Błąd przygotowania tygodni do powtórzeń:", e);
         setZapisywanie(false);
@@ -595,11 +652,11 @@ export default function HarmonogramTygodniowy() {
           linia_id: liniaId,
         }));
       });
-      ({ error } = await supabase.from("bloki_tygodniowe").insert(wiersze));
+      ({ error } = await supabase.from(zrodlo.bloki).insert(wiersze));
     } else {
       ({ error } = edytowanyBlokId
-        ? await supabase.from("bloki_tygodniowe").update(rekord).eq("id", edytowanyBlokId)
-        : await supabase.from("bloki_tygodniowe").insert({ ...rekord, kompetencje: [], tydzien_start: tydzien }));
+        ? await supabase.from(zrodlo.bloki).update(rekord).eq("id", edytowanyBlokId)
+        : await supabase.from(zrodlo.bloki).insert({ ...rekord, kompetencje: [], tydzien_start: tydzien }));
     }
 
     setZapisywanie(false);
@@ -623,7 +680,7 @@ export default function HarmonogramTygodniowy() {
   }
 
   async function usunBlok(id: number) {
-    const { error } = await supabase.from("bloki_tygodniowe").delete().eq("id", id);
+    const { error } = await supabase.from(zrodlo.bloki).delete().eq("id", id);
     if (error) {
       console.error("Błąd usuwania bloku:", error);
       setBladPobierania("Nie udało się usunąć bloku. Spróbuj ponownie.");
@@ -636,10 +693,61 @@ export default function HarmonogramTygodniowy() {
 
   return (
     <div>
-      <Card className="p-4 mb-5">
-        <div className="font-bold mb-3">Kategorie</div>
-        <KategorieManager onZmiana={setKategorie} />
-      </Card>
+      {!trener && (
+        <Card className="p-4 mb-5">
+          <div className="font-bold mb-3">Kategorie</div>
+          <KategorieManager onZmiana={setKategorie} />
+        </Card>
+      )}
+
+      {trener && grupy.length === 0 && (
+        <Card className="p-4 mb-5">
+          <p className="text-sm text-gray-600">
+            Najpierw dodaj grupę. Bloki harmonogramu trenera są przypisane do grup.
+          </p>
+          {przejdzDoGrupAction && (
+            <Button size="sm" className="mt-3" onClick={przejdzDoGrupAction}>
+              Przejdź do grup
+            </Button>
+          )}
+        </Card>
+      )}
+
+      {trener && grupy.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 mb-4">
+          <span className="text-gray-500 text-xs">Pokaż:</span>
+          <button
+            type="button"
+            onClick={() => setFiltrGrupy(null)}
+            className={`px-3 py-1 rounded-full text-sm border transition-colors ${
+              filtrGrupy === null
+                ? "bg-gray-900 border-gray-900 text-white"
+                : "border-gray-300 text-gray-600 hover:border-gray-400"
+            }`}
+          >
+            Wszystkie grupy
+          </button>
+          {grupy.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              onClick={() => setFiltrGrupy(filtrGrupy === g.id ? null : g.id)}
+              className="flex items-center gap-1.5 px-3 py-1 rounded-full text-sm border transition-colors"
+              style={
+                filtrGrupy === g.id
+                  ? { backgroundColor: g.kolor, borderColor: g.kolor, color: "#fff" }
+                  : { borderColor: g.kolor + "80", color: g.kolor, backgroundColor: g.kolor + "0d" }
+              }
+            >
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: filtrGrupy === g.id ? "#fff" : g.kolor }}
+              />
+              {g.nazwa}
+            </button>
+          ))}
+        </div>
+      )}
 
       <Card className="p-3 mb-4 flex flex-row items-center gap-2 flex-wrap">
         <Button
@@ -830,6 +938,37 @@ export default function HarmonogramTygodniowy() {
             />
           </div>
 
+          {trener && (
+            <div className="mt-3">
+              <div className="text-gray-500 text-xs mb-2">Grupa</div>
+              <div className="flex flex-wrap gap-2">
+                {grupy.map((g) => {
+                  const wybrana = grupaId === String(g.id);
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => setGrupaId(wybrana ? "" : String(g.id))}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border transition-colors"
+                      style={
+                        wybrana
+                          ? { backgroundColor: g.kolor, borderColor: g.kolor, color: "#fff" }
+                          : { borderColor: g.kolor + "80", color: g.kolor, backgroundColor: g.kolor + "0d" }
+                      }
+                    >
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: wybrana ? "#fff" : g.kolor }}
+                      />
+                      {g.nazwa}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {!trener && (
           <div className="mt-3">
             <div className="text-gray-500 text-xs mb-2">Kategoria</div>
             <div className="flex flex-wrap gap-2">
@@ -857,6 +996,7 @@ export default function HarmonogramTygodniowy() {
               })}
             </div>
           </div>
+          )}
 
           <div className="mt-3">
             <div className="text-gray-500 text-xs mb-2">Zestaw ćwiczeń (opcjonalnie)</div>
@@ -890,7 +1030,7 @@ export default function HarmonogramTygodniowy() {
             )}
           </div>
 
-          {zestawy.some((z) => z.typ === "fizjo") && (
+          {!trener && zestawy.some((z) => z.typ === "fizjo") && (
             <div className="mt-3 rounded-md border border-emerald-200 bg-emerald-50/50 p-3">
               <div className="text-emerald-800 text-xs mb-2 flex items-center gap-1.5 font-medium">
                 <HeartPulse size={13} /> Fizjoterapia (zestaw rehabilitacyjny)
@@ -966,15 +1106,17 @@ export default function HarmonogramTygodniowy() {
             </div>
           )}
 
-          <label className="flex items-center gap-2 mt-3 text-sm text-gray-600 cursor-pointer select-none w-fit">
-            <input
-              type="checkbox"
-              checked={pomijajWRealizacji}
-              onChange={(e) => setPomijajWRealizacji(e.target.checked)}
-              className="rounded border-gray-300"
-            />
-            Nie uwzględniaj w Realizacji
-          </label>
+          {!trener && (
+            <label className="flex items-center gap-2 mt-3 text-sm text-gray-600 cursor-pointer select-none w-fit">
+              <input
+                type="checkbox"
+                checked={pomijajWRealizacji}
+                onChange={(e) => setPomijajWRealizacji(e.target.checked)}
+                className="rounded border-gray-300"
+              />
+              Nie uwzględniaj w Realizacji
+            </label>
+          )}
 
           <div className="mt-3">
             <div className="text-gray-500 text-xs mb-2">Notatka (opcjonalnie)</div>
@@ -1095,7 +1237,9 @@ export default function HarmonogramTygodniowy() {
             {bloki
               .filter(
                 (blok) =>
-                  blok.id !== przeciaganieBloku?.blokId && dniWidoczne.includes(blok.dzien_tygodnia)
+                  blok.id !== przeciaganieBloku?.blokId &&
+                  dniWidoczne.includes(blok.dzien_tygodnia) &&
+                  (filtrGrupy === null || blok.grupa_id === filtrGrupy)
               )
               .map((blok) => {
                 const start = godzinaNaLiczbe(blok.godzina_start);
@@ -1103,7 +1247,8 @@ export default function HarmonogramTygodniowy() {
                 const rowStart = Math.floor(start - GODZINA_START_SIATKI) + 2;
                 const rowEnd = Math.ceil(koniec - GODZINA_START_SIATKI) + 2;
                 const fizjo = czyBlokFizjo(blok);
-                const kolor = fizjo ? KOLOR_FIZJO : blok.kategorie_treningowe?.kolor ?? "#9ca3af";
+                const kolor = kolorBloku(blok);
+                const grupaTegoBloku = grupaBloku(blok);
                 const zestawBloku = blok.zestaw_id
                   ? zestawy.find((z) => z.id === blok.zestaw_id)
                   : undefined;
@@ -1136,6 +1281,11 @@ export default function HarmonogramTygodniowy() {
                         rozpocznijPrzeciaganieBloku(e, blok, "rozciagnijDol");
                       }}
                     />
+                    {trener && grupaTegoBloku && (
+                      <div className="text-[10px] font-bold uppercase tracking-wide truncate" style={{ color: kolor }}>
+                        {grupaTegoBloku.nazwa}
+                      </div>
+                    )}
                     <div className="flex items-center gap-1">
                       <span className="text-xs font-medium truncate" style={{ color: kolor }}>
                         {blok.tytul}

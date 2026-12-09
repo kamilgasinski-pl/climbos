@@ -292,6 +292,21 @@ const SEKCJE: Sekcja[] = [
     ],
   },
    {
+    id: "trener",
+    tytul: "Trener",
+    wstep: "Dostępne po włączeniu roli Trener w Profilu. Twój własny trening zostaje osobno.",
+    punkty: [
+      {
+        nazwa: "Grupy",
+        opis: "Dodajesz grupy lub sekcje z nazwą, opisem i kolorem. Ołówek edytuje grupę, kosz usuwa ją razem z jej blokami w harmonogramie trenera. Dołączanie członków przez kod użytkownika dopiero powstanie.",
+      },
+      {
+        nazwa: "Harmonogram tygodniowy",
+        opis: "Działa jak w Planerze (przeciąganie po siatce, osobny plan na każdy tydzień, szablon), ale każdy blok jest przypisany do grupy i ma jej kolor. Nad siatką możesz pokazać jedną grupę albo wszystkie. To osobny plan, więc nie miesza się z Twoim planem treningowym.",
+      },
+    ],
+  },
+  {
     id: "ustawienia",
     tytul: "Ustawienia",
     wstep: "Preferencje działania aplikacji (menu → Ustawienia).",

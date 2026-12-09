@@ -61,23 +61,51 @@ export type RekordBloku = {
   pomijaj_w_realizacji: boolean;
   zestaw_id: number | null;
   linia_id: string;
+  /** Tylko w planie trenera: grupa, dla której jest blok. */
+  grupa_id?: number | null;
 };
 
 const POLA_BLOKU =
   "dzien_tygodnia, godzina_start, godzina_koniec, tytul, kategoria_id, kompetencje, notatka, pomijaj_w_realizacji, zestaw_id, linia_id";
 
-async function blokiTygodnia(tydzien: string): Promise<RekordBloku[]> {
+/** Tabele, na których działa plan tygodnia: własny trening albo plan trenera (osobne tabele). */
+export type ZrodloPlanu = {
+  bloki: string;
+  tygodnie: string;
+  szablon: string;
+  polaBloku: string;
+  /** Czy bloki mają odhaczenia (wykonania_blokow), które trzeba chronić przy stosowaniu szablonu. */
+  maWykonania: boolean;
+};
+
+export const ZRODLO_OSOBISTE: ZrodloPlanu = {
+  bloki: "bloki_tygodniowe",
+  tygodnie: "tygodnie_planu",
+  szablon: "bloki_szablonu",
+  polaBloku: POLA_BLOKU,
+  maWykonania: true,
+};
+
+export const ZRODLO_TRENERA: ZrodloPlanu = {
+  bloki: "bloki_trenera",
+  tygodnie: "tygodnie_trenera",
+  szablon: "bloki_szablonu_trenera",
+  polaBloku: `${POLA_BLOKU}, grupa_id`,
+  maWykonania: false,
+};
+
+async function blokiTygodnia(tydzien: string, zrodlo: ZrodloPlanu): Promise<RekordBloku[]> {
   const { data, error } = await supabase
-    .from("bloki_tygodniowe")
-    .select(POLA_BLOKU)
+    .from(zrodlo.bloki)
+    .select(zrodlo.polaBloku)
     .eq("tydzien_start", tydzien);
   if (error) throw error;
   return (data ?? []) as unknown as RekordBloku[];
 }
 
 /** Zwraca zapisany szablon tygodnia (pustą listę, jeśli go nie ma). */
-export async function pobierzSzablon(): Promise<RekordBloku[]> {
-  const { data, error } = await supabase.from("bloki_szablonu").select(POLA_BLOKU);
+export async function pobierzSzablon(zrodlo: ZrodloPlanu = ZRODLO_OSOBISTE): Promise<RekordBloku[]> {
+  const { data, error } = await supabase.from(zrodlo.szablon).select(zrodlo.polaBloku);
   if (error) throw error;
   return (data ?? []) as unknown as RekordBloku[];
 }
@@ -86,15 +114,19 @@ export async function pobierzSzablon(): Promise<RekordBloku[]> {
  * Zapisuje, że dany tydzień ma własny plan (nawet pusty). Powtórne
  * wywołanie dla tego samego tygodnia jest bezpieczne.
  */
-export async function oznaczTydzien(tydzien: string): Promise<void> {
-  const { error } = await supabase.from("tygodnie_planu").insert({ tydzien_start: tydzien });
+export async function oznaczTydzien(tydzien: string, zrodlo: ZrodloPlanu = ZRODLO_OSOBISTE): Promise<void> {
+  const { error } = await supabase.from(zrodlo.tygodnie).insert({ tydzien_start: tydzien });
   if (error && error.code !== "23505") throw error;
 }
 
-async function zalozTydzien(cel: string, zrodlo: () => Promise<RekordBloku[]>): Promise<void> {
+async function zalozTydzien(
+  cel: string,
+  zrodloBlokow: () => Promise<RekordBloku[]>,
+  zrodlo: ZrodloPlanu
+): Promise<void> {
   // Znacznik działa jak blokada: jeśli już istnieje, ktoś inny tworzy ten tydzień.
   const { error: bladZnacznika } = await supabase
-    .from("tygodnie_planu")
+    .from(zrodlo.tygodnie)
     .insert({ tydzien_start: cel });
 
   if (bladZnacznika) {
@@ -103,21 +135,21 @@ async function zalozTydzien(cel: string, zrodlo: () => Promise<RekordBloku[]>): 
   }
 
   try {
-    const bloki = await zrodlo();
+    const bloki = await zrodloBlokow();
     if (bloki.length > 0) {
       const { error } = await supabase
-        .from("bloki_tygodniowe")
+        .from(zrodlo.bloki)
         .insert(bloki.map((b) => ({ ...b, tydzien_start: cel })));
       if (error) throw error;
     }
   } catch (e) {
-    await supabase.from("tygodnie_planu").delete().eq("tydzien_start", cel);
+    await supabase.from(zrodlo.tygodnie).delete().eq("tydzien_start", cel);
     throw e;
   }
 }
 
-async function utworzTydzien(tydzien: string): Promise<void> {
-  const { data: znaczniki, error } = await supabase.from("tygodnie_planu").select("tydzien_start");
+async function utworzTydzien(tydzien: string, zrodlo: ZrodloPlanu): Promise<void> {
+  const { data: znaczniki, error } = await supabase.from(zrodlo.tygodnie).select("tydzien_start");
   if (error) throw error;
 
   const zapisane = new Set((znaczniki ?? []).map((z) => z.tydzien_start as string));
@@ -125,9 +157,9 @@ async function utworzTydzien(tydzien: string): Promise<void> {
 
   // Bieżący i przyszłe tygodnie powstają z szablonu, jeśli został zapisany.
   if (tydzien >= poniedzialekISO(new Date())) {
-    const szablon = await pobierzSzablon();
+    const szablon = await pobierzSzablon(zrodlo);
     if (szablon.length > 0) {
-      await zalozTydzien(tydzien, async () => szablon);
+      await zalozTydzien(tydzien, async () => szablon, zrodlo);
       return;
     }
   }
@@ -140,15 +172,15 @@ async function utworzTydzien(tydzien: string): Promise<void> {
   if (!bazowy) {
     // Brak wcześniejszego planu do skopiowania: pusty tydzień tworzymy tylko
     // dla bieżącego i przyszłych tygodni.
-    if (tydzien >= poniedzialekISO(new Date())) await oznaczTydzien(tydzien);
+    if (tydzien >= poniedzialekISO(new Date())) await oznaczTydzien(tydzien, zrodlo);
     return;
   }
 
   // Bez szablonu kopiujemy po kolei, żeby każdy tydzień dziedziczył zmiany z poprzedniego.
   let poprzedni = bazowy;
   for (let t = dodajDniISO(bazowy, 7); t <= tydzien; t = dodajDniISO(t, 7)) {
-    const zrodlo = poprzedni;
-    await zalozTydzien(t, () => blokiTygodnia(zrodlo));
+    const zrodloTygodnia = poprzedni;
+    await zalozTydzien(t, () => blokiTygodnia(zrodloTygodnia, zrodlo), zrodlo);
     poprzedni = t;
   }
 }
@@ -159,14 +191,15 @@ const trwajace = new Map<string, Promise<void>>();
  * Zapewnia, że tydzień ma własny plan. Jeśli go nie ma, powstaje z szablonu
  * (gdy jest zapisany) albo jako kopia poprzedniego tygodnia.
  */
-export function zapewnijTydzien(tydzien: string): Promise<void> {
-  const istniejace = trwajace.get(tydzien);
+export function zapewnijTydzien(tydzien: string, zrodlo: ZrodloPlanu = ZRODLO_OSOBISTE): Promise<void> {
+  const klucz = `${zrodlo.bloki}:${tydzien}`;
+  const istniejace = trwajace.get(klucz);
   if (istniejace) return istniejace;
 
-  const obietnica = utworzTydzien(tydzien).finally(() => {
-    trwajace.delete(tydzien);
+  const obietnica = utworzTydzien(tydzien, zrodlo).finally(() => {
+    trwajace.delete(klucz);
   });
-  trwajace.set(tydzien, obietnica);
+  trwajace.set(klucz, obietnica);
   return obietnica;
 }
 
@@ -175,29 +208,33 @@ export function zapewnijTydzien(tydzien: string): Promise<void> {
  * tygodnia. Pozostałe dni szablonu zostają bez zmian. Zwraca komunikat błędu
  * albo null, gdy się udało.
  */
-export async function zapiszSzablon(tydzien: string, dni: number[]): Promise<string | null> {
+export async function zapiszSzablon(
+  tydzien: string,
+  dni: number[],
+  zrodlo: ZrodloPlanu = ZRODLO_OSOBISTE
+): Promise<string | null> {
   if (dni.length === 0) return "Zaznacz przynajmniej jeden dzień.";
 
   try {
-    const bloki = (await blokiTygodnia(tydzien)).filter((b) => dni.includes(b.dzien_tygodnia));
+    const bloki = (await blokiTygodnia(tydzien, zrodlo)).filter((b) => dni.includes(b.dzien_tygodnia));
 
     const { data: kopia, error: bladKopii } = await supabase
-      .from("bloki_szablonu")
-      .select(POLA_BLOKU)
+      .from(zrodlo.szablon)
+      .select(zrodlo.polaBloku)
       .in("dzien_tygodnia", dni);
     if (bladKopii) throw bladKopii;
 
     const { error: bladUsuniecia } = await supabase
-      .from("bloki_szablonu")
+      .from(zrodlo.szablon)
       .delete()
       .in("dzien_tygodnia", dni);
     if (bladUsuniecia) throw bladUsuniecia;
 
     if (bloki.length > 0) {
-      const { error: bladWstawiania } = await supabase.from("bloki_szablonu").insert(bloki);
+      const { error: bladWstawiania } = await supabase.from(zrodlo.szablon).insert(bloki);
       if (bladWstawiania) {
         // Przywracamy poprzednią wersję tych dni, żeby nie zostały puste.
-        if (kopia && kopia.length > 0) await supabase.from("bloki_szablonu").insert(kopia);
+        if (kopia && kopia.length > 0) await supabase.from(zrodlo.szablon).insert(kopia);
         throw bladWstawiania;
       }
     }
@@ -212,20 +249,23 @@ export async function zapiszSzablon(tydzien: string, dni: number[]): Promise<str
  * Zastępuje plan wskazanego tygodnia szablonem. Odmawia, jeśli w tygodniu są
  * już odhaczone aktywności (żeby nie zgubić historii realizacji).
  */
-export async function zastosujSzablon(tydzien: string): Promise<string | null> {
+export async function zastosujSzablon(
+  tydzien: string,
+  zrodlo: ZrodloPlanu = ZRODLO_OSOBISTE
+): Promise<string | null> {
   try {
-    const szablon = await pobierzSzablon();
+    const szablon = await pobierzSzablon(zrodlo);
     if (szablon.length === 0) return "Nie zapisano jeszcze szablonu.";
 
     const { data: obecne, error: bladOdczytu } = await supabase
-      .from("bloki_tygodniowe")
+      .from(zrodlo.bloki)
       .select("id")
       .eq("tydzien_start", tydzien);
     if (bladOdczytu) throw bladOdczytu;
 
     const idObecnych = (obecne ?? []).map((b) => b.id as number);
 
-    if (idObecnych.length > 0) {
+    if (zrodlo.maWykonania && idObecnych.length > 0) {
       const { data: odhaczone, error: bladOdhaczen } = await supabase
         .from("wykonania_blokow")
         .select("id")
@@ -237,24 +277,24 @@ export async function zastosujSzablon(tydzien: string): Promise<string | null> {
       }
     }
 
-    const kopia = await blokiTygodnia(tydzien);
+    const kopia = await blokiTygodnia(tydzien, zrodlo);
 
     if (idObecnych.length > 0) {
       const { error: bladUsuniecia } = await supabase
-        .from("bloki_tygodniowe")
+        .from(zrodlo.bloki)
         .delete()
         .in("id", idObecnych);
       if (bladUsuniecia) throw bladUsuniecia;
     }
 
     const { error: bladWstawiania } = await supabase
-      .from("bloki_tygodniowe")
+      .from(zrodlo.bloki)
       .insert(szablon.map((b) => ({ ...b, tydzien_start: tydzien })));
 
     if (bladWstawiania) {
       if (kopia.length > 0) {
         await supabase
-          .from("bloki_tygodniowe")
+          .from(zrodlo.bloki)
           .insert(kopia.map((b) => ({ ...b, tydzien_start: tydzien })));
       }
       throw bladWstawiania;

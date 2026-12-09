@@ -17,12 +17,17 @@ type Grupa = {
 type Czlonek = {
   id: number;
   grupa_id: number;
-  kod: string;
+  /** Kod ClimbOS; null dla osoby dodanej ręcznie (bez konta w aplikacji). */
+  kod: string | null;
   etykieta: string | null;
 };
 
 function formatujKod(kod: string): string {
   return kod.length === 8 ? `${kod.slice(0, 4)}-${kod.slice(4)}` : kod;
+}
+
+function nazwaCzlonka(c: Czlonek): string {
+  return c.etykieta ?? (c.kod ? formatujKod(c.kod) : "osoba");
 }
 
 const KOLORY_GRUP = ["#2563eb", "#059669", "#d97706", "#dc2626", "#7c3aed", "#db2777", "#0891b2", "#4b5563"];
@@ -61,6 +66,7 @@ export default function GrupyTrenera() {
   const [nowyKod, setNowyKod] = useState("");
   const [nowaEtykieta, setNowaEtykieta] = useState("");
   const [dodawanie, setDodawanie] = useState(false);
+  const [trybDodawania, setTrybDodawania] = useState<"kod" | "reczny">("kod");
   const [bladCzlonka, setBladCzlonka] = useState<{ grupaId: number; tekst: string } | null>(null);
   const [edytowanyCzlonekId, setEdytowanyCzlonekId] = useState<number | null>(null);
   const [edEtykieta, setEdEtykieta] = useState("");
@@ -144,8 +150,28 @@ export default function GrupyTrenera() {
     odswiezCzlonkow();
   }
 
+  async function dodajOsobeRecznie(g: Grupa) {
+    if (nowaEtykieta.trim() === "") {
+      setBladCzlonka({ grupaId: g.id, tekst: "Wpisz imię i nazwisko osoby." });
+      return;
+    }
+    setBladCzlonka(null);
+    setDodawanie(true);
+    const { error } = await supabase
+      .from("czlonkowie_grup")
+      .insert({ grupa_id: g.id, etykieta: nowaEtykieta.trim() });
+    setDodawanie(false);
+    if (error) {
+      console.error("Błąd dodawania osoby bez konta:", error);
+      setBladCzlonka({ grupaId: g.id, tekst: "Nie udało się dodać osoby. Spróbuj ponownie." });
+      return;
+    }
+    setNowaEtykieta("");
+    odswiezCzlonkow();
+  }
+
   async function usunCzlonka(c: Czlonek) {
-    if (!window.confirm(`Usunąć ${c.etykieta ?? formatujKod(c.kod)} z grupy?`)) return;
+    if (!window.confirm(`Usunąć ${nazwaCzlonka(c)} z grupy?`)) return;
     const { error } = await supabase.from("czlonkowie_grup").delete().eq("id", c.id);
     if (error) {
       console.error("Błąd usuwania członka:", error);
@@ -156,6 +182,11 @@ export default function GrupyTrenera() {
   }
 
   async function zapiszEtykiete(c: Czlonek) {
+    if (c.kod === null && edEtykieta.trim() === "") {
+      setBlad("Osoba bez konta ClimbOS musi mieć imię.");
+      return;
+    }
+    setBlad("");
     const { error } = await supabase
       .from("czlonkowie_grup")
       .update({ etykieta: edEtykieta.trim() === "" ? null : edEtykieta.trim() })
@@ -368,7 +399,13 @@ export default function GrupyTrenera() {
                               ) : (
                                 <li key={c.id} className="flex items-center gap-2 text-sm">
                                   {c.etykieta && <span className="font-medium">{c.etykieta}</span>}
-                                  <span className="font-mono text-xs text-gray-500">{formatujKod(c.kod)}</span>
+                                  {c.kod ? (
+                                    <span className="font-mono text-xs text-gray-500">{formatujKod(c.kod)}</span>
+                                  ) : (
+                                    <span className="rounded-full bg-gray-200 px-2 py-0.5 text-[10px] text-gray-600">
+                                      bez konta
+                                    </span>
+                                  )}
                                   <button
                                     onClick={() => {
                                       setEdytowanyCzlonekId(c.id);
@@ -392,23 +429,63 @@ export default function GrupyTrenera() {
                         </ul>
                       )}
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Input
-                          value={nowyKod}
-                          onChange={(e) => setNowyKod(e.target.value)}
-                          placeholder="Kod ClimbOS, np. K7M2-9QXA"
-                          className="h-8 text-sm w-[210px] font-mono"
-                        />
-                        <Input
-                          value={nowaEtykieta}
-                          onChange={(e) => setNowaEtykieta(e.target.value)}
-                          placeholder="Imię / podpis (opcjonalnie)"
-                          className="h-8 text-sm w-[200px]"
-                        />
-                        <Button size="sm" onClick={() => dodajCzlonka(g)} disabled={dodawanie}>
-                          {dodawanie ? "Dodawanie..." : "Dodaj osobę"}
-                        </Button>
+                      <div className="flex gap-1.5">
+                        {(
+                          [
+                            ["kod", "Z kontem ClimbOS (kod)"],
+                            ["reczny", "Bez konta"],
+                          ] as const
+                        ).map(([tryb, etykieta]) => (
+                          <button
+                            key={tryb}
+                            type="button"
+                            onClick={() => {
+                              setTrybDodawania(tryb);
+                              setBladCzlonka(null);
+                            }}
+                            aria-pressed={trybDodawania === tryb}
+                            className={`rounded-full px-3 py-1 text-xs border transition-colors ${
+                              trybDodawania === tryb
+                                ? "bg-gray-900 border-gray-900 text-white"
+                                : "border-gray-300 text-gray-600 hover:border-gray-400"
+                            }`}
+                          >
+                            {etykieta}
+                          </button>
+                        ))}
                       </div>
+
+                      {trybDodawania === "kod" ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Input
+                            value={nowyKod}
+                            onChange={(e) => setNowyKod(e.target.value)}
+                            placeholder="Kod ClimbOS, np. K7M2-9QXA"
+                            className="h-8 text-sm w-[210px] font-mono"
+                          />
+                          <Input
+                            value={nowaEtykieta}
+                            onChange={(e) => setNowaEtykieta(e.target.value)}
+                            placeholder="Imię / podpis (opcjonalnie)"
+                            className="h-8 text-sm w-[200px]"
+                          />
+                          <Button size="sm" onClick={() => dodajCzlonka(g)} disabled={dodawanie}>
+                            {dodawanie ? "Dodawanie..." : "Dodaj osobę"}
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Input
+                            value={nowaEtykieta}
+                            onChange={(e) => setNowaEtykieta(e.target.value)}
+                            placeholder="Imię i nazwisko"
+                            className="h-8 text-sm w-[240px]"
+                          />
+                          <Button size="sm" onClick={() => dodajOsobeRecznie(g)} disabled={dodawanie}>
+                            {dodawanie ? "Dodawanie..." : "Dodaj osobę"}
+                          </Button>
+                        </div>
+                      )}
                       {bladCzlonka && bladCzlonka.grupaId === g.id && (
                         <p className="text-red-600 text-xs">{bladCzlonka.tekst}</p>
                       )}

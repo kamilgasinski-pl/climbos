@@ -1,0 +1,250 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { supabase } from "../supabaseclient";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Check, Pencil, Plus, Trash2, X, Loader2 } from "lucide-react";
+
+type Grupa = {
+  id: number;
+  nazwa: string;
+  opis: string | null;
+  kolor: string;
+};
+
+const KOLORY_GRUP = ["#2563eb", "#059669", "#d97706", "#dc2626", "#7c3aed", "#db2777", "#0891b2", "#4b5563"];
+
+function WyborKoloru({ wartosc, zmienAction }: { wartosc: string; zmienAction: (k: string) => void }) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {KOLORY_GRUP.map((k) => (
+        <button
+          key={k}
+          type="button"
+          onClick={() => zmienAction(k)}
+          aria-label={`Kolor ${k}`}
+          aria-pressed={wartosc === k}
+          className={`w-6 h-6 rounded-full border-2 ${wartosc === k ? "border-gray-900" : "border-transparent"}`}
+          style={{ backgroundColor: k }}
+        />
+      ))}
+    </div>
+  );
+}
+
+export default function GrupyTrenera() {
+  const [grupy, setGrupy] = useState<Grupa[]>([]);
+  const [ladowanie, setLadowanie] = useState(true);
+  const [blad, setBlad] = useState("");
+
+  const [formularz, setFormularz] = useState(false);
+  const [nazwa, setNazwa] = useState("");
+  const [opis, setOpis] = useState("");
+  const [kolor, setKolor] = useState(KOLORY_GRUP[0]);
+  const [zapisywanie, setZapisywanie] = useState(false);
+
+  const [edytowanaId, setEdytowanaId] = useState<number | null>(null);
+  const [edNazwa, setEdNazwa] = useState("");
+  const [edOpis, setEdOpis] = useState("");
+  const [edKolor, setEdKolor] = useState(KOLORY_GRUP[0]);
+
+  useEffect(() => {
+    async function pobierz() {
+      const { data, error } = await supabase
+        .from("grupy")
+        .select("id, nazwa, opis, kolor")
+        .order("created_at", { ascending: true });
+      if (error) {
+        console.error("Błąd pobierania grup:", error);
+        setBlad("Nie udało się pobrać grup. Odśwież stronę.");
+      } else {
+        setGrupy(data as Grupa[]);
+      }
+      setLadowanie(false);
+    }
+    pobierz();
+  }, []);
+
+  async function odswiez() {
+    const { data, error } = await supabase
+      .from("grupy")
+      .select("id, nazwa, opis, kolor")
+      .order("created_at", { ascending: true });
+    if (error) {
+      console.error("Błąd pobierania grup:", error);
+      setBlad("Nie udało się odświeżyć listy grup.");
+      return;
+    }
+    setGrupy(data as Grupa[]);
+  }
+
+  async function dodaj() {
+    if (nazwa.trim() === "") {
+      setBlad("Podaj nazwę grupy.");
+      return;
+    }
+    setBlad("");
+    setZapisywanie(true);
+    const { error } = await supabase.from("grupy").insert({
+      nazwa: nazwa.trim(),
+      opis: opis.trim() === "" ? null : opis.trim(),
+      kolor,
+    });
+    setZapisywanie(false);
+    if (error) {
+      console.error("Błąd dodawania grupy:", error);
+      setBlad("Nie udało się dodać grupy.");
+      return;
+    }
+    setNazwa("");
+    setOpis("");
+    setFormularz(false);
+    odswiez();
+  }
+
+  function rozpocznijEdycje(g: Grupa) {
+    setEdytowanaId(g.id);
+    setEdNazwa(g.nazwa);
+    setEdOpis(g.opis ?? "");
+    setEdKolor(g.kolor);
+    setBlad("");
+  }
+
+  async function zapiszEdycje(id: number) {
+    if (edNazwa.trim() === "") {
+      setBlad("Nazwa grupy nie może być pusta.");
+      return;
+    }
+    setBlad("");
+    const { error } = await supabase
+      .from("grupy")
+      .update({ nazwa: edNazwa.trim(), opis: edOpis.trim() === "" ? null : edOpis.trim(), kolor: edKolor })
+      .eq("id", id);
+    if (error) {
+      console.error("Błąd edycji grupy:", error);
+      setBlad("Nie udało się zapisać zmian.");
+      return;
+    }
+    setEdytowanaId(null);
+    odswiez();
+  }
+
+  async function usun(g: Grupa) {
+    if (
+      !window.confirm(
+        `Usunąć grupę „${g.nazwa}”? Razem z nią zostaną usunięte jej bloki w harmonogramie trenera. Twój własny trening zostaje bez zmian.`
+      )
+    ) {
+      return;
+    }
+    const { error } = await supabase.from("grupy").delete().eq("id", g.id);
+    if (error) {
+      console.error("Błąd usuwania grupy:", error);
+      setBlad("Nie udało się usunąć grupy.");
+      return;
+    }
+    odswiez();
+  }
+
+  return (
+    <Card className="p-5 max-w-2xl">
+      <div className="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <div className="font-bold mb-1">Grupy</div>
+          <p className="text-gray-500 text-sm">
+            Sekcje i grupy, którymi zarządzasz. Bloki w harmonogramie trenera są przypisane do grup.
+          </p>
+        </div>
+        {!formularz && (
+          <Button size="sm" onClick={() => setFormularz(true)}>
+            <Plus size={14} className="mr-1" />
+            Nowa grupa
+          </Button>
+        )}
+      </div>
+
+      {formularz && (
+        <div className="rounded-md border border-gray-200 bg-gray-50 p-3 mb-4 flex flex-col gap-2">
+          <Input value={nazwa} onChange={(e) => setNazwa(e.target.value)} placeholder="Nazwa grupy" autoFocus />
+          <Input value={opis} onChange={(e) => setOpis(e.target.value)} placeholder="Opis (opcjonalnie)" />
+          <WyborKoloru wartosc={kolor} zmienAction={setKolor} />
+          <div className="flex gap-2">
+            <Button size="sm" onClick={dodaj} disabled={zapisywanie}>
+              {zapisywanie ? "Zapisywanie..." : "Dodaj grupę"}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setFormularz(false);
+                setNazwa("");
+                setOpis("");
+              }}
+            >
+              Anuluj
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {ladowanie ? (
+        <Loader2 className="animate-spin text-gray-400" size={18} />
+      ) : grupy.length === 0 ? (
+        <p className="text-gray-400 text-sm">Nie masz jeszcze żadnej grupy.</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {grupy.map((g) =>
+            edytowanaId === g.id ? (
+              <li key={g.id} className="rounded-md border border-gray-200 bg-gray-50 p-3 flex flex-col gap-2">
+                <Input value={edNazwa} onChange={(e) => setEdNazwa(e.target.value)} autoFocus />
+                <Input value={edOpis} onChange={(e) => setEdOpis(e.target.value)} placeholder="Opis (opcjonalnie)" />
+                <WyborKoloru wartosc={edKolor} zmienAction={setEdKolor} />
+                <div className="flex gap-2">
+                  <Button size="sm" onClick={() => zapiszEdycje(g.id)}>
+                    <Check size={14} className="mr-1" />
+                    Zapisz
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => setEdytowanaId(null)}>
+                    <X size={14} />
+                  </Button>
+                </div>
+              </li>
+            ) : (
+              <li
+                key={g.id}
+                className="rounded-md bg-gray-50 px-3 py-2 flex items-start gap-3"
+                style={{ borderLeft: `4px solid ${g.kolor}` }}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-medium">{g.nazwa}</div>
+                  {g.opis && <div className="text-xs text-gray-500 whitespace-pre-line">{g.opis}</div>}
+                  <div className="text-xs text-gray-400 mt-1">
+                    Członkowie: wkrótce (dołączanie przez kod użytkownika)
+                  </div>
+                </div>
+                <button
+                  onClick={() => rozpocznijEdycje(g)}
+                  className="text-gray-400 hover:text-blue-600"
+                  aria-label="Edytuj grupę"
+                >
+                  <Pencil size={14} />
+                </button>
+                <button
+                  onClick={() => usun(g)}
+                  className="text-gray-400 hover:text-red-600"
+                  aria-label="Usuń grupę"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </li>
+            )
+          )}
+        </ul>
+      )}
+
+      {blad && <p className="text-red-600 text-sm mt-3">{blad}</p>}
+    </Card>
+  );
+}

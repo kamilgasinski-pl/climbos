@@ -17,7 +17,7 @@ export default function Trener() {
       {!wczytana ? null : rola !== "trener" ? (
         <Card className="p-5 mt-5 max-w-md">
           <p className="text-sm text-gray-600 mb-4">
-            Panel trenera jest dostępny dla konta z rolą Trener. Rolę zmienisz w Profilu.
+            Panel trenera jest dostępny po włączeniu roli Trener w Profilu. Twój własny trening zostaje bez zmian.
           </p>
           <Link href="/profil" className={buttonVariants({ size: "sm" })}>
             Przejdź do Profilu

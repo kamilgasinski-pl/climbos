@@ -5,19 +5,6 @@ import { supabase } from "../supabaseclient";
 
 export type Rola = "wspinacz" | "trener";
 
-export const ROLE: { klucz: Rola; etykieta: string; opis: string }[] = [
-  {
-    klucz: "wspinacz",
-    etykieta: "Wspinacz",
-    opis: "Domyślna rola: cała aplikacja do własnego treningu (Home, Planner, Statystyki, Sesje).",
-  },
-  {
-    klucz: "trener",
-    etykieta: "Trener",
-    opis: "Dodaje panel trenera do zarządzania treningiem grupy. Własny trening nadal jest dostępny.",
-  },
-];
-
 // Jedna wspólna kopia roli dla menu, Profilu i panelu trenera.
 let aktualnaRola: Rola = "wspinacz";
 let pobrano = false;

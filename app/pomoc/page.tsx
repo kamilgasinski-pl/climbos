@@ -271,7 +271,7 @@ const SEKCJE: Sekcja[] = [
     punkty: [
       {
         nazwa: "Rola",
-        opis: "Domyślnie jesteś Wspinaczem i korzystasz z całej aplikacji do własnego treningu. Rola Trener dodaje do menu pozycję „Trener” z panelem zarządzania treningiem grupy (w budowie). Rolę zmieniasz w Profilu w każdej chwili.",
+        opis: "Wspinacz jest zawsze włączony: to Twój własny trening w całej aplikacji. Dodatkowo możesz zaznaczyć rolę Trener, która dodaje do menu pozycję „Trener” z panelem budowania grupy i śledzenia jej postępów (w budowie). Role się łączą, a włączanie i wyłączanie roli trenera niczego nie usuwa z Twoich danych treningowych.",
       },
       {
         nazwa: "Kod użytkownika",

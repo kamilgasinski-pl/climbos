@@ -50,7 +50,11 @@ type WierszDrogi = {
   blok: boolean;
   tryb: "wlasna" | "projekt";
   projektId: string;
+  /** Ile razy zrobiona (tekst, bo pole jest edytowane); zapisujemy tyle samo przejść. */
+  powtorzenia: string;
 };
+
+const MAKS_POWTORZEN = 50;
 
 type ProjektDoWyboru = {
   id: number;
@@ -113,6 +117,7 @@ function nowyWiersz(): WierszDrogi {
     blok: false,
     tryb: "wlasna",
     projektId: "",
+    powtorzenia: "1",
   };
 }
 
@@ -453,17 +458,28 @@ export default function SzczegolySesji() {
       setBladFormularza("Uzupełnij nazwę i trudność (albo wybierz projekt) dla każdej dodawanej drogi.");
       return;
     }
+    const zlePowtorzenia = wiersze.some((w) => {
+      const n = Number(w.powtorzenia);
+      return !Number.isInteger(n) || n < 1 || n > MAKS_POWTORZEN;
+    });
+    if (zlePowtorzenia) {
+      setBladFormularza(`Liczba powtórzeń drogi musi być liczbą całkowitą od 1 do ${MAKS_POWTORZEN}.`);
+      return;
+    }
     setBladFormularza("");
     setZapisywanieDrog(true);
 
-    const rekordy = wiersze.map((w) => ({
-      nazwa_drogi: w.nazwaDrogi,
-      trudnosc: w.trudnosc,
-      styl: w.styl,
-      stopien_ukonczenia: czyMoznaCzesciowo(w.styl) ? w.stopienUkonczenia : "cala",
-      blok: czyMoznaCzesciowo(w.styl) ? w.blok : false,
-      sesja_id: sesjaId,
-    }));
+    // Droga zrobiona kilka razy to tyle samo osobnych przejść, więc statystyki liczą ją poprawnie.
+    const rekordy = wiersze.flatMap((w) =>
+      Array.from({ length: Number(w.powtorzenia) }, () => ({
+        nazwa_drogi: w.nazwaDrogi,
+        trudnosc: w.trudnosc,
+        styl: w.styl,
+        stopien_ukonczenia: czyMoznaCzesciowo(w.styl) ? w.stopienUkonczenia : "cala",
+        blok: czyMoznaCzesciowo(w.styl) ? w.blok : false,
+        sesja_id: sesjaId,
+      }))
+    );
 
     const { error } = await supabase.from("przejscia").insert(rekordy);
 
@@ -1163,6 +1179,19 @@ export default function SzczegolySesji() {
                 </label>
                   </>
                 )}
+                <label className="flex items-center gap-1.5 text-sm text-gray-600" title="Ile razy zrobiłeś tę drogę w tej sesji">
+                  <span>Ile razy</span>
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={MAKS_POWTORZEN}
+                    value={w.powtorzenia}
+                    onChange={(e) => aktualizujWiersz(w.klucz, { powtorzenia: e.target.value })}
+                    className="w-[72px]"
+                    aria-label="Liczba powtórzeń drogi"
+                  />
+                </label>
                 {wiersze.length > 1 && (
                   <button
                     onClick={() => usunWiersz(w.klucz)}

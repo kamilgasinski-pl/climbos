@@ -77,7 +77,7 @@ const SEKCJE: Sekcja[] = [
       },
       {
         nazwa: "Drogi",
-        opis: "Dodajesz wiele naraz: nazwa, trudność wg skali Kurtyki i styl: OS, RP, Flash, Projekt/Próba albo Wędka. Każdą drogę da się edytować i usunąć. Podsumowanie sesji pokazuje liczbę dróg, najtrudniejszą i rozkład stylów.",
+        opis: "Dodajesz wiele naraz: nazwa, trudność wg skali Kurtyki i styl: OS, RP, Flash, Projekt/Próba albo Wędka. Pole „Ile razy” przy drodze zapisuje ją tyle razy naraz (np. 3), co przydaje się przy treningu wytrzymałości, gdy robisz tę samą drogę wiele razy; każde powtórzenie jest osobnym przejściem. Każdą drogę da się edytować i usunąć. Podsumowanie sesji pokazuje liczbę dróg, najtrudniejszą i rozkład stylów.",
       },
       {
         nazwa: "Stopień ukończenia i blok",
